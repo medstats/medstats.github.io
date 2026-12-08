@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ark+ Chest X-Ray AI (On-Device)</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      Ark+ Chest X-Ray AI <span class="tag">on-device research demo</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="notice">
+      <strong>Research use only. Not a medical device.</strong> Outputs are uncalibrated model probabilities from Ark+ (Swin-Large 768), not clinical diagnoses. Images and scores stay strictly on this device and are never uploaded.
+    </div>
+
+    <h1>Ark+ Multi-Head Chest X-Ray Classifier</h1>
+
+    <div class="panel">
+      <h2>1. Model &amp; Execution Backend</h2>
+      <div class="row">
+        <label for="backendSelect">Backend:</label>
+        <select id="backendSelect">
+          <option value="auto" selected>Auto (WebGPU &rarr; WASM fallback)</option>
+          <option value="webgpu">WebGPU only</option>
+          <option value="wasm">WASM only</option>
+        </select>
+        <button id="loadBtn">Download / Load Model (~804 MiB)</button>
+        <button id="clearCacheBtn" class="ghost small" disabled>Clear Cached Model</button>
+      </div>
+      <div class="badges">
+        <span class="badge" id="cacheBadge">Cache: checking…</span>
+        <span class="badge" id="backendBadge">Backend: not loaded</span>
+      </div>
+      <div class="row">
+        <span class="status" id="status">Click "Download / Load Model" to fetch or load from device cache.</span>
+      </div>
+      <div class="prog"><div id="bar"></div></div>
+      <div class="warn-box" id="warnBox"></div>
+      <div class="error-box" id="errorBox">
+        <div id="errorText"></div>
+        <div class="row" style="margin-bottom:0">
+          <button id="retryBtn" class="small">Retry Load</button>
+          <button id="fallbackWasmBtn" class="ghost small">Try WASM Backend</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>2. Chest X-Ray Image &amp; Inference</h2>
+      <div class="preview-grid">
+        <div>
+          <canvas class="preview" id="prev" width="768" height="768"></canvas>
+          <div class="muted" style="margin-top:6px">Preview is resized to 768 &times; 768 RGB to match model input.</div>
+        </div>
+        <div>
+          <div class="row">
+            <input type="file" id="file" accept="image/*">
+          </div>
+          <div class="status" id="fileInfo">No image selected.</div>
+          <div class="row">
+            <button id="runBtn" disabled>Run Ark+</button>
+          </div>
+          <div class="metrics-grid" id="metricsGrid">
+            <div class="metric-card">
+              <div class="metric-label">Model Fetch / Cache Read</div>
+              <div class="metric-val" id="mFetch">&mdash;</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Session Initialization</div>
+              <div class="metric-val" id="mInit">&mdash;</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Inference Time</div>
+              <div class="metric-val" id="mInfer">&mdash;</div>
+            </div>
+            <div class="metric-card">
+              <div class="metric-label">Active Backend</div>
+              <div class="metric-val" id="mBackend">&mdash;</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="resultsPanel" style="display:none">
+      <h2>3. Per-Head Sigmoid Scores (52 Outputs)</h2>
+      <div class="status" id="resultMeta" style="margin-bottom:12px"></div>
+      <div class="heads-grid" id="headsGrid"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Technical Details, License &amp; Notices</h2>
+      <details class="tech" open>
+        <summary>Model Interface &amp; Preprocessing</summary>
+        <p>ONNX opset 17 FP32 graph (842,671,258 bytes, SHA-256 <code>0cfb20ea2b4b2c521363c2651c1e8c11f586c87a4339b5dcd02a14281cc1c70e</code>). Accepts <code>normalized_rgb</code> with shape <code>[1, 768, 768, 3]</code> (NHWC, RGB scaled to [0, 1], normalized with mean <code>[0.485, 0.456, 0.406]</code> and std <code>[0.229, 0.224, 0.225]</code>) and returns 52 logits under <code>logits</code> with shape <code>[1, 52]</code>. Sigmoid is applied elementwise to each logit.</p>
+      </details>
+      <details class="tech">
+        <summary>License &amp; Conversion Notice (Academic / Non-Commercial Research)</summary>
+        <p>This is a modified distribution of Ark+ for academic and other non-commercial research. Original project: <a href="https://github.com/JLiangLab/Ark" target="_blank" rel="noopener">JLiangLab/Ark</a> (Copyright 2019 Arizona Board of Regents for and on behalf of Arizona State University; ASU GitHub Project License).</p>
+        <p>Changes: the teacher weights in <code>Ark6_swinLarge768_ep50.pth.tar</code> were exported to fixed-shape ONNX opset 17 using equivalent Swin window and patch layouts, NHWC RGB input, and concatenated 6-head logits. Public weights: <a href="https://huggingface.co/AnupamK/ark-plus-onnx" target="_blank" rel="noopener">AnupamK/ark-plus-onnx</a> (revision <code>27c617e</code>).</p>
+        <p class="muted">Citations: Ma D, Pang J, Gotway MB, Liang J. A fully open AI foundation model applied to chest radiography. <em>Nature</em> 643, 488&ndash;498 (2025). Foundation Ark: Accruing and Reusing Knowledge for Superior and Robust Performance.</p>
+      </details>
+    </div>
+
+    <footer>Created by Anupam Kumar Singh, MD &middot; On-device browser inference via ONNX Runtime Web</footer>
+  </main>
+
+  <script src="heads.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
