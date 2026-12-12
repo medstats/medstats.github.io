@@ -1,0 +1,3 @@
+import {parseNifti} from './core.mjs';
+import {fitTensor} from './tensor.mjs';
+self.onmessage=async({data:{buffer,bval,bvec,maskMethod="otsu"}})=>{try{const m=await parseNifti(buffer,true);const r=fitTensor(m,bval,bvec,{maskMethod,progress:p=>self.postMessage({progress:p})});const maps=Object.fromEntries(Object.entries(r.maps).map(([k,data])=>[k,{dims:m.dims,affine:m.affine,voxelVolume:m.voxelVolume,data,validMask:r.validMask,filename:'browser OLS '+k}]));self.postMessage({maps,qc:{fitted:r.fitted,invalid:r.invalid,clipped:r.clipped,background:r.background}},[...Object.values(r.maps).map(a=>a.buffer),r.validMask.buffer]);}catch(e){self.postMessage({error:e.message});}};
