@@ -836,9 +836,9 @@ export class RadiomicsMprViewer {
                 }
                 const g = this.mapGray(val, lower, invWW, invert);
                 const p = (dstRow + r) * 4;
-                out[p] = g;
-                out[p + 1] = g;
-                out[p + 2] = g;
+                out[p] = s0.photometricInterpretation==='RGB'?(val>>16)&255:g;
+                out[p + 1] = s0.photometricInterpretation==='RGB'?(val>>8)&255:g;
+                out[p + 2] = s0.photometricInterpretation==='RGB'?val&255:g;
                 out[p + 3] = 255;
             }
         }
@@ -880,9 +880,9 @@ export class RadiomicsMprViewer {
                 }
                 const g = this.mapGray(val, lower, invWW, invert);
                 const p = (dstRow + c) * 4;
-                out[p] = g;
-                out[p + 1] = g;
-                out[p + 2] = g;
+                out[p] = s0.photometricInterpretation==='RGB'?(val>>16)&255:g;
+                out[p + 1] = s0.photometricInterpretation==='RGB'?(val>>8)&255:g;
+                out[p + 2] = s0.photometricInterpretation==='RGB'?val&255:g;
                 out[p + 3] = 255;
             }
         }
@@ -905,9 +905,9 @@ export class RadiomicsMprViewer {
         for(let i = 0; i < arr.length; i++){
             const g = this.mapGray(arr[i], lower, invWW, invert);
             const p = i * 4;
-            out[p] = g;
-            out[p + 1] = g;
-            out[p + 2] = g;
+            out[p] = s.photometricInterpretation==='RGB'?(arr[i]>>16)&255:g;
+            out[p + 1] = s.photometricInterpretation==='RGB'?(arr[i]>>8)&255:g;
+            out[p + 2] = s.photometricInterpretation==='RGB'?arr[i]&255:g;
             out[p + 3] = 255;
         }
         offCtx.putImageData(img, 0, 0);

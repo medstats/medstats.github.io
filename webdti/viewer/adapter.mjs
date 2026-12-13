@@ -15,6 +15,6 @@ export function orientation(m){
 }
 export function adapt(m,o,name){
  const [w,h,d]=o.dims,[sx,sy,sz]=o.spacing,slices=[],pixels=[];
- for(let z=0;z<d;z++){const a=new Float32Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const v=m.data[o.source(x,y,z)];a[y*w+x]=Number.isFinite(v)?v*(name==='FA'?1000:1000000):0;}pixels.push(a);slices.push({rows:h,columns:w,spacing:[sy,sx],scalar:z*sz,thickness:sz,row:[1,0,0],col:[0,1,0],normal:[0,0,1],pos:[0,0,z*sz],modality:'MR',photometricInterpretation:'MONOCHROME2',windowCenter:[name==='FA'?500:1500],windowWidth:[name==='FA'?1000:3000]});}
+ for(let z=0;z<d;z++){const a=new Float32Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const id=o.source(x,y,z),v=m.data[id];a[y*w+x]=name==='Colour FA'?((m.rgb[3*id]<<16)|(m.rgb[3*id+1]<<8)|m.rgb[3*id+2]):Number.isFinite(v)?v*(name==='FA'?1000:1000000):0;}pixels.push(a);slices.push({rows:h,columns:w,spacing:[sy,sx],scalar:z*sz,thickness:sz,row:[1,0,0],col:[0,1,0],normal:[0,0,1],pos:[0,0,z*sz],modality:'MR',photometricInterpretation:name==='Colour FA'?'RGB':'MONOCHROME2',windowCenter:[name==='FA'?500:1500],windowWidth:[name==='FA'?1000:3000]});}
  return {slices,pixels};
 }
