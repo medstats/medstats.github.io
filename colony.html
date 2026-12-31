@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bacterial Colony AI — Multi-Country Preliminary Results (China, Portugal, Saudi Arabia)</title>
+<meta name="description" content="Preliminary results: culture-medium domain shift, closed-set failures, and frozen vision foundation models (DINOv2, SigLIP 2) for bacterial colony identification across China, Portugal, and Saudi Arabia." />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-alt: #f1f5f9;
+    --ink: #0f172a;
+    --ink-soft: #334155;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --teal: #0f766e;
+    --teal-soft: #ccfbf1;
+    --teal-bg: #f0fdfa;
+    --blue: #1d4ed8;
+    --blue-bg: #eff6ff;
+    --indigo: #4338ca;
+    --amber: #b45309;
+    --amber-bg: #fffbeb;
+    --amber-border: #fde68a;
+    --crimson: #be123c;
+    --crimson-bg: #fff1f2;
+    --crimson-border: #fecdd3;
+    --emerald: #047857;
+    --emerald-bg: #ecfdf5;
+    --slate-dark: #1e293b;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.6;
+    font-size: 15px;
+  }
+  .prelim-banner {
+    background: #78350f;
+    color: #fef3c7;
+    font-size: 12.5px;
+    padding: 9px 16px;
+    text-align: center;
+    letter-spacing: 0.015em;
+    font-weight: 500;
+  }
+  .prelim-banner strong { color: #fde68a; }
+  .topnav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topnav-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    overflow-x: auto;
+  }
+  .brand {
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--teal);
+    white-space: nowrap;
+    letter-spacing: -0.01em;
+  }
+  .nav-links { display: flex; gap: 5px; flex-wrap: nowrap; }
+  .nav-links a {
+    text-decoration: none;
+    color: var(--ink-soft);
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 5px 9px;
+    border-radius: 6px;
+    white-space: nowrap;
+    transition: background 0.15s, color 0.15s;
+  }
+  .nav-links a:hover { background: var(--teal-bg); color: var(--teal); }
+  .hero {
+    background: linear-gradient(135deg, #0f172a 0%, #134e4a 60%, #1e3a5f 100%);
+    color: #f8fafc;
+    padding: 46px 20px 38px;
+  }
+  .hero-inner { max-width: 1200px; margin: 0 auto; }
+  .hero-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .badge {
+    display: inline-block;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    letter-spacing: 0.02em;
+  }
+  .badge-teal { background: rgba(45, 212, 191, 0.2); color: #99f6e4; border: 1px solid rgba(45, 212, 191, 0.35); }
+  .badge-amber { background: rgba(251, 191, 36, 0.2); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.35); }
+  .badge-rose { background: rgba(244, 63, 94, 0.22); color: #fecdd3; border: 1px solid rgba(244, 63, 94, 0.38); }
+  .badge-slate { background: rgba(255, 255, 255, 0.12); color: #e2e8f0; border: 1px solid rgba(255, 255, 255, 0.2); }
+  .hero h1 {
+    margin: 0 0 12px;
+    font-size: clamp(24px, 3.5vw, 38px);
+    line-height: 1.18;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    max-width: 980px;
+  }
+  .hero-sub {
+    margin: 0 0 22px;
+    font-size: 15.5px;
+    color: #cbd5e1;
+    max-width: 860px;
+  }
+  .hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    font-size: 12.5px;
+    color: #94a3b8;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    padding-top: 14px;
+  }
+  .hero-meta strong { color: #e2e8f0; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 28px 20px 64px; }
+  section { margin-bottom: 42px; scroll-margin-top: 66px; }
+  .section-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--teal);
+    margin-bottom: 4px;
+  }
+  h2 {
+    margin: 0 0 8px;
+    font-size: 24px;
+    font-weight: 750;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+  .section-lead {
+    margin: 0 0 20px;
+    color: var(--ink-soft);
+    max-width: 880px;
+    font-size: 14.5px;
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 14px;
+    margin-top: -12px;
+    margin-bottom: 30px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+  }
+  .kpi .k-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .kpi .k-val {
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+  }
+  .kpi.kpi-teal .k-val { color: var(--teal); }
+  .kpi.kpi-crimson .k-val { color: var(--crimson); }
+  .kpi.kpi-blue .k-val { color: var(--blue); }
+  .kpi.kpi-amber .k-val { color: var(--amber); }
+  .kpi .k-sub { font-size: 12px; color: var(--muted); margin-top: 5px; line-height: 1.35; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    box-shadow: var(--shadow);
+  }
+  .card + .card { margin-top: 18px; }
+  .card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .card-title { font-size: 16px; font-weight: 700; color: var(--ink); margin: 0; }
+  .card-sub { font-size: 12.5px; color: var(--muted); margin: 3px 0 0; }
+  .chart-box { position: relative; width: 100%; height: 340px; }
+  .chart-box.tall { height: 420px; }
+  .chart-box.short { height: 290px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 900px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+  .toggle-group { display: inline-flex; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+  .toggle-btn {
+    border: none;
+    background: transparent;
+    color: var(--ink-soft);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 11px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .toggle-btn.active { background: var(--surface); color: var(--teal); box-shadow: 0 1px 2px rgba(15,23,42,0.1); }
+  .select-pill {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    cursor: pointer;
+  }
+  .callout {
+    border-radius: 10px;
+    padding: 13px 16px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    margin-top: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    color: var(--ink-soft);
+  }
+  .callout-amber { background: var(--amber-bg); border-color: var(--amber-border); color: #78350f; }
+  .callout-crimson { background: var(--crimson-bg); border-color: var(--crimson-border); color: #881337; }
+  .callout-teal { background: var(--teal-bg); border-color: #99f6e4; color: #134e4a; }
+  .callout-blue { background: var(--blue-bg); border-color: #bfdbfe; color: #1e3a8a; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 9px 11px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th {
+    background: var(--surface-alt);
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-soft);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  th.sortable { cursor: pointer; user-select: none; }
+  th.sortable:hover { color: var(--teal); }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr:hover td { background: #f8fafc; }
+  .pill {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .pill-pass { background: var(--emerald-bg); color: var(--emerald); }
+  .pill-warn { background: var(--amber-bg); color: var(--amber); }
+  .pill-fail { background: var(--crimson-bg); color: var(--crimson); }
+  .pill-blue { background: var(--blue-bg); color: var(--blue); }
+  details.theme {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 2px rgba(15,23,42,0.03);
+    overflow: hidden;
+  }
+  details.theme summary {
+    padding: 13px 16px;
+    font-weight: 700;
+    font-size: 14.5px;
+    color: var(--ink);
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  details.theme summary::-webkit-details-marker { display: none; }
+  details.theme summary::after { content: "+"; font-size: 18px; color: var(--teal); font-weight: 700; }
+  details.theme[open] summary::after { content: "−"; }
+  details.theme[open] summary { background: var(--teal-bg); border-bottom: 1px solid var(--border); }
+  .theme-body { padding: 14px 18px; font-size: 14px; color: var(--ink-soft); }
+  .theme-body ul { margin: 6px 0 0; padding-left: 18px; }
+  .theme-body li { margin-bottom: 5px; }
+  .teach-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--teal);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+  }
+  .teach-card.crimson { border-top-color: var(--crimson); }
+  .teach-card.amber { border-top-color: var(--amber); }
+  .teach-card.blue { border-top-color: var(--blue); }
+  .teach-card.indigo { border-top-color: var(--indigo); }
+  .teach-num { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 5px; }
+  .teach-card h3 { margin: 0 0 8px; font-size: 15px; font-weight: 750; color: var(--ink); }
+  .teach-card p { margin: 0; font-size: 13.5px; color: var(--ink-soft); line-height: 1.5; }
+  .refs { padding-left: 20px; font-size: 13px; color: var(--ink-soft); line-height: 1.55; }
+  .refs li { margin-bottom: 7px; }
+  .refs a { color: var(--blue); text-decoration: none; word-break: break-all; }
+  .refs a:hover { text-decoration: underline; }
+  .svg-wrap { overflow-x: auto; }
+  .svg-wrap svg { min-width: 780px; width: 100%; height: auto; display: block; }
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 22px 20px;
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--muted);
+    background: var(--surface);
+  }
+</style>
+</head>
+<body>
+
+<div class="prelim-banner">
+  <strong>PRELIMINARY RESEARCH BRIEFING — NOT FOR CLINICAL USE.</strong>
+  Curated pure-isolate plates from public archives (China, Portugal, Saudi Arabia). Does <strong>not</strong> establish diagnostic safety, AST/MIC prediction, mixed-growth handling, or replacement of microbiologists / VITEK 2 / MALDI-TOF. Prospective IEC-approved validation pending.
+</div>
+
+<nav class="topnav" aria-label="Section navigation">
+  <div class="topnav-inner">
+    <div class="brand">WebMicro · Colony AI</div>
+    <div class="nav-links">
+      <a href="#overview">Overview</a>
+      <a href="#pipeline">Pipeline</a>
+      <a href="#domain-shift">Domain Shift</a>
+      <a href="#benchmarks">Benchmarks</a>
+      <a href="#transfer">3-Country</a>
+      <a href="#safety">Safety &amp; OOD</a>
+      <a href="#ablations">Ablations</a>
+      <a href="#species">Per-Species</a>
+      <a href="#themes">Themes</a>
+      <a href="#teaching">Teaching</a>
+      <a href="#refs">Refs</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="overview">
+  <div class="hero-inner">
+    <div class="hero-badges">
+      <span class="badge badge-amber">Preliminary · Dec 2026</span>
+      <span class="badge badge-teal">TRIPOD+AI &amp; STARD-AI Aligned</span>
+      <span class="badge badge-rose">Medium-Shift &amp; Closed-Set Audit</span>
+      <span class="badge badge-slate">Audience: Collaborators · Residents · Fellows</span>
+    </div>
+    <h1>Culture-Medium Domain Shift, Closed-Set Failures &amp; Frozen Vision Foundation Models for Bacterial Colony Identification</h1>
+    <p class="hero-sub">
+      A multi-phase external validation and 3-country strain-/plate-grouped benchmark evaluating pretrained YOLOv8m colony detectors, agar-color shortcuts, frozen self-supervised foundation models (DINOv2 ViT-S/14, ViT-B/14, SigLIP 2-B), selective abstention, open-set failure modes, and cross-Gram clinical error severity.
+    </p>
+    <div class="hero-meta">
+      <div><strong>PI:</strong> Dr Anupam K. Singh, MD (Santosh Medical College, Ghaziabad)</div>
+      <div><strong>Cohorts:</strong> China (950 plates) · Portugal (161 plates) · Saudi Arabia (1,599 BHI imgs / 119 plates) · Japan (quarantine audit)</div>
+      <div><strong>Excluded:</strong> Mendeley <code>fdkxvczf4c/1</code> (watermarked stock images)</div>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- KPI Strip -->
+  <div class="kpi-grid">
+    <div class="kpi kpi-crimson">
+      <div class="k-label">Blood vs MacConkey F1</div>
+      <div class="k-val">0.024 vs 0.842</div>
+      <div class="k-sub">Pretrained <code>yolov8m_agar_total</code> missed 98.8% of Blood-agar colonies (0/1,575 <em>E. coli</em>).</div>
+    </div>
+    <div class="kpi kpi-teal">
+      <div class="k-label">Best 19-Spp ID (China)</div>
+      <div class="k-val">93.37%</div>
+      <div class="k-sub">DINOv2-B/14 GT (95% CI 90.5–95.8%); DINOv2-S/14 <strong>AUTO E2E</strong>: 93.16% (ECE 0.0063).</div>
+    </div>
+    <div class="kpi kpi-blue">
+      <div class="k-label">3-Country Within-Cohort</div>
+      <div class="k-val">93.4–96.8%</div>
+      <div class="k-sub">China 93.4% (19 spp) · Portugal 95.7% (3 spp) · Saudi BHI 96.8% (4 spp, smartphone).</div>
+    </div>
+    <div class="kpi kpi-amber">
+      <div class="k-label">Transfer Asymmetry</div>
+      <div class="k-val">91% vs 50%</div>
+      <div class="k-sub">Portugal (4 media)→China Blood (DINOv2-B) vs reverse. Framing+medium shift: 47–64%.</div>
+    </div>
+    <div class="kpi kpi-teal">
+      <div class="k-label">Cross-Gram Errors (↓50%)</div>
+      <div class="k-val">11 / 950</div>
+      <div class="k-sub">DINOv2-B/14 (1.16%) vs DINOv2-S/14 (22/950, 2.32%); 0 same-genus errors for B/14.</div>
+    </div>
+    <div class="kpi kpi-crimson">
+      <div class="k-label">Open-Set Overconfidence</div>
+      <div class="k-val">48–55%</div>
+      <div class="k-sub">Unseen-species plates still scored softmax ≥0.80 (AUROC 0.822–0.829 vs RN50 0.686).</div>
+    </div>
+  </div>
+
+  <!-- Pipeline SVG -->
+  <section id="pipeline">
+    <div class="section-label">Study Architecture</div>
+    <h2>Multi-Phase Audit, Benchmark &amp; Validation Pipeline</h2>
+    <p class="section-lead">All archives were verified with SHA-256 / perceptual hashing (<code>dhash</code>) and evaluated under strict isolate- or plate-grouped cross-validation. Zero overlapping biological groups crossed any fold boundary.</p>
+    <div class="card svg-wrap">
+      <svg viewBox="0 0 1040 280" role="img" aria-label="Study pipeline diagram">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+          </marker>
+        </defs>
+        <!-- Column 1: Cohorts -->
+        <rect x="14" y="16" width="210" height="248" rx="12" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2"/>
+        <text x="119" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">1. VERIFIED PUBLIC COHORTS</text>
+        <rect x="26" y="48" width="186" height="40" rx="7" fill="#fff" stroke="#0f766e" stroke-width="1.2"/>
+        <text x="119" y="65" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">China — Dataset19</text>
+        <text x="119" y="80" text-anchor="middle" font-size="9.5" fill="#475569">950 plates · 151 iso · 19 spp · 59,221 CFU</text>
+        <rect x="26" y="96" width="186" height="36" rx="7" fill="#fff" stroke="#1d4ed8" stroke-width="1.2"/>
+        <text x="119" y="112" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Portugal — Pereira</text>
+        <text x="119" y="125" text-anchor="middle" font-size="9.5" fill="#475569">161 plates · 4 media · 3 spp (phone)</text>
+        <rect x="26" y="140" width="186" height="36" rx="7" fill="#fff" stroke="#4338ca" stroke-width="1.2"/>
+        <text x="119" y="156" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Saudi Arabia — KACST</text>
+        <text x="119" y="169" text-anchor="middle" font-size="9.5" fill="#475569">1,599 BHI imgs · 119 plates · 4 spp</text>
+        <rect x="26" y="184" width="186" height="30" rx="7" fill="#fffbeb" stroke="#f59e0b" stroke-width="1"/>
+        <text x="119" y="203" text-anchor="middle" font-size="9.5" font-weight="600" fill="#92400e">Japan (Naito): quarantine audit only</text>
+        <rect x="26" y="220" width="186" height="32" rx="7" fill="#fff1f2" stroke="#e11d48" stroke-width="1"/>
+        <text x="119" y="235" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9f1239">Mendeley fdkxvczf4c/1</text>
+        <text x="119" y="246" text-anchor="middle" font-size="8.5" fill="#be123c">EXCLUDED (watermarked stock imgs)</text>
+
+        <!-- Arrows 1 -> 2 -->
+        <line x1="224" y1="88" x2="262" y2="68" stroke="#64748b" stroke-width="1.5" marker-end="url(#arr)"/>
+        <line x1="224" y1="138" x2="262" y2="140" stroke="#64748b" stroke-width="1.5" marker-end="url(#arr)"/>
+        <line x1="224" y1="168" x2="262" y2="212" stroke="#64748b" stroke-width="1.5" marker-end="url(#arr)"/>
+
+        <!-- Column 2: Core Experiments -->
+        <rect x="266" y="16" width="248" height="248" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+        <text x="390" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">2. CORE EXPERIMENTAL PHASES</text>
+        <rect x="278" y="48" width="224" height="60" rx="8" fill="#fff1f2" stroke="#fda4af" stroke-width="1.2"/>
+        <text x="390" y="66" text-anchor="middle" font-size="11" font-weight="700" fill="#9f1239">Phase 1B + P2D: Detector Audit</text>
+        <text x="390" y="81" text-anchor="middle" font-size="9.5" fill="#881337">Zero-retrain YOLOv8m (2 ckpts, IDs 0↔2 fixed)</text>
+        <text x="390" y="96" text-anchor="middle" font-size="9.5" fill="#881337">Stratified: Blood (550) vs MacConkey (400)</text>
+
+        <rect x="278" y="116" width="224" height="66" rx="8" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.2"/>
+        <text x="390" y="134" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">Phase 2: Frozen Foundation Models</text>
+        <text x="390" y="149" text-anchor="middle" font-size="9.5" fill="#134e4a">DINOv2-S/14 · DINOv2-B/14 · SigLIP 2-B · RN50</text>
+        <text x="390" y="164" text-anchor="middle" font-size="9.5" fill="#134e4a">GT crops (17,144) &amp; AUTO E2E (16,727)</text>
+        <text x="390" y="176" text-anchor="middle" font-size="9" fill="#0f766e">Strict 4-fold StratifiedGroupKFold (0 overlap)</text>
+
+        <rect x="278" y="190" width="224" height="62" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2"/>
+        <text x="390" y="208" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8">3-Country Bidirectional Transfer</text>
+        <text x="390" y="223" text-anchor="middle" font-size="9.5" fill="#1e3a8a">Overlapping E. coli / S. aureus only</text>
+        <text x="390" y="238" text-anchor="middle" font-size="9.5" fill="#1e3a8a">China ↔ Portugal ↔ Saudi Arabia</text>
+
+        <!-- Arrows 2 -> 3 -->
+        <line x1="514" y1="78" x2="552" y2="95" stroke="#64748b" stroke-width="1.5" marker-end="url(#arr)"/>
+        <line x1="514" y1="149" x2="552" y2="149" stroke="#64748b" stroke-width="1.5" marker-end="url(#arr)"/>
+        <line x1="514" y1="221" x2="552" y2="205" stroke="#64748b" stroke-width="1.5" marker-end="url(#arr)"/>
+
+        <!-- Column 3: P0 + P1 Clinical Safety & Audits -->
+        <rect x="556" y="16" width="236" height="248" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+        <text x="674" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">3. P0/P1 SAFETY &amp; MECHANISM</text>
+        <rect x="568" y="50" width="212" height="44" rx="7" fill="#fff" stroke="#cbd5e1" stroke-width="1"/>
+        <text x="674" y="68" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">Isolate-Clustered 95% CIs</text>
+        <text x="674" y="83" text-anchor="middle" font-size="9.5" fill="#475569">1,000-resample bootstrap + exact TP/FP/FN</text>
+        <rect x="568" y="102" width="212" height="44" rx="7" fill="#fff" stroke="#cbd5e1" stroke-width="1"/>
+        <text x="674" y="120" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">Nested Calibration &amp; Open-Set</text>
+        <text x="674" y="135" text-anchor="middle" font-size="9.5" fill="#475569">Temp scaling · 5 unseen spp held out</text>
+        <rect x="568" y="154" width="212" height="44" rx="7" fill="#fff" stroke="#cbd5e1" stroke-width="1"/>
+        <text x="674" y="172" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">Masking, Grayscale &amp; Min-k</text>
+        <text x="674" y="187" text-anchor="middle" font-size="9.5" fill="#475569">1.00× crop · gray bg · B&amp;W · k = 1..20</text>
+        <rect x="568" y="206" width="212" height="44" rx="7" fill="#fff" stroke="#cbd5e1" stroke-width="1"/>
+        <text x="674" y="224" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">Cross-Gram Severity Matrix</text>
+        <text x="674" y="239" text-anchor="middle" font-size="9.5" fill="#475569">Same-genus vs same-Gram vs GP↔GN</text>
+
+        <!-- Arrow 3 -> 4 -->
+        <line x1="792" y1="140" x2="830" y2="140" stroke="#64748b" stroke-width="1.5" marker-end="url(#arr)"/>
+
+        <!-- Column 4: Next Gate -->
+        <rect x="834" y="42" width="192" height="196" rx="12" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="6 4"/>
+        <text x="930" y="68" text-anchor="middle" font-size="11" font-weight="800" fill="#92400e">4. PENDING GATE</text>
+        <text x="930" y="92" text-anchor="middle" font-size="11" font-weight="700" fill="#78350f">Prospective Silent</text>
+        <text x="930" y="108" text-anchor="middle" font-size="11" font-weight="700" fill="#78350f">Validation (IEC)</text>
+        <text x="930" y="132" text-anchor="middle" font-size="9.5" fill="#92400e">Santosh Medical College</text>
+        <text x="930" y="150" text-anchor="middle" font-size="9" fill="#78350e">• Consecutive routine plates</text>
+        <text x="930" y="165" text-anchor="middle" font-size="9" fill="#78350e">• Negatives, mixed, CFU/mL</text>
+        <text x="930" y="180" text-anchor="middle" font-size="9" fill="#78350e">• Multi-media phone photos</text>
+        <text x="930" y="195" text-anchor="middle" font-size="9" fill="#78350e">• Blinded VITEK 2 + AST</text>
+        <text x="930" y="218" text-anchor="middle" font-size="9" font-weight="700" fill="#b45309">DECIDE-AI before clinical use</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- Section: Domain Shift -->
+  <section id="domain-shift">
+    <div class="section-label">Phase 1B + Study P2D</div>
+    <h2>External Detector Audit: Culture-Medium Domain Shift</h2>
+    <p class="section-lead">Zero-retraining inference of two official Pereira et al. <strong>YOLOv8m</strong> checkpoints on all <strong>950 original Dataset19 plates</strong> (59,221 GT colonies; 1,000-resample isolate-clustered bootstrap). Stratification exposed a dramatic Blood- vs MacConkey-agar split.</p>
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Figure 1. Class-Agnostic Detection Performance &amp; Counting Error by Medium</h3>
+          <p class="card-sub">Comparing <code>yolov8m_agar_total</code> (AGAR only) vs <code>yolov8m_curated_from_agar</code> (transfer-learned on 165 multi-media smartphone plates)</p>
+        </div>
+        <div class="toggle-group" id="detToggle">
+          <button class="toggle-btn active" data-mode="f1">F1 Score</button>
+          <button class="toggle-btn" data-mode="recall">Recall</button>
+          <button class="toggle-btn" data-mode="precision">Precision</button>
+          <button class="toggle-btn" data-mode="mae">Count MAE (lower better)</button>
+        </div>
+      </div>
+      <div class="chart-box">
+        <canvas id="detectorChart"></canvas>
+      </div>
+      <div class="callout callout-crimson">
+        <strong>Audit catches (reproducibility &amp; closed-set failure):</strong>
+        (1) <strong>Swapped checkpoint class IDs (<code>0 ↔ 2</code>):</strong> <code>agar_total</code> mapped <code>{0: S.aureus, 1: P.aeruginosa, 2: E.coli}</code> whereas <code>curated_from_agar</code> mapped <code>{0: E. coli, 1: P. aeruginosa, 2: S. aureus}</code>.
+        (2) On Blood agar, <code>agar_total</code> detected <strong>0 / 1,575 <em>E. coli</em> colonies</strong>. Transfer learning (<code>curated_from_agar</code>) cut Blood-agar counting MAE by <strong>68.9%</strong> (58.00 → 18.06) and raised F1 <strong>13.7×</strong> (0.024 → 0.333), yet <strong>62.5% of raw predicted boxes on <em>E. coli</em> plates (1,091 / 1,746) were mislabeled as <em>S. aureus</em></strong>.
+        (3) Across all <strong>17 unseen OOD species</strong>, the 3-class detector never abstained (e.g., <em>M. morganii</em>: 4,760 <em>P. aeruginosa</em>; <em>S. agalactiae</em>: 3,342 <em>S. aureus</em>).
+      </div>
+    </div>
+  </section>
+
+  <!-- Section: Foundation Model Benchmarks -->
+  <section id="benchmarks">
+    <div class="section-label">Phase 2 + Extended P0</div>
+    <h2>Frozen Vision Foundation Models vs ResNet-50 (China, 19 Species)</h2>
+    <p class="section-lead">Strict 4-fold <code>StratifiedGroupKFold</code> grouped by <code>Isolate number</code> (151 unique isolates, 950 plates). Linear probes (<code>StandardScaler</code> + L2 logistic regression) fitted strictly within folds. Bars show isolate-clustered <strong>95% bootstrap CIs</strong> where computed.</p>
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Figure 2. 19-Species Plate Classification &amp; Single-Medium Shortcut Audit</h3>
+          <p class="card-sub">GT = ground-truth colony crops (17,144) · AUTO = hands-free YOLOv8m auto-detected crops (16,727; 0 zero-detection plates)</p>
+        </div>
+        <div class="toggle-group" id="benchToggle">
+          <button class="toggle-btn active" data-mode="acc">Plate Accuracy (95% CI)</button>
+          <button class="toggle-btn" data-mode="f1">Macro-F1</button>
+          <button class="toggle-btn" data-mode="selective">Selective Abstention (80% / 60% / 50%)</button>
+        </div>
+      </div>
+      <div class="chart-box">
+        <canvas id="benchmarkChart"></canvas>
+      </div>
+      <div class="callout callout-teal">
+        <strong>Key finding — hands-free parity &amp; agar-color check:</strong>
+        End-to-end automated <strong>DINOv2 ViT-S/14 (<code>384-d</code>, AUTO)</strong> achieved <strong>93.16%</strong> (ECE <code>0.0063</code>), numerically matching GT crops (<code>92.32%</code>; no paired significance claim). Pure central-plate median RGB alone achieved only <strong>22.74%</strong>, while DINOv2 retained strong accuracy <em>within</em> each single medium: <strong>Blood agar only (11 spp): 93.64%</strong> (vs 87.82% RN50) and <strong>MacConkey only (8 spp): 91.75%</strong> (vs 86.75% RN50).
+      </div>
+    </div>
+  </section>
+
+  <!-- Section: 3-Country Transfer -->
+  <section id="transfer">
+    <div class="section-label">Global Stress Test</div>
+    <h2>3-Country Generalization &amp; Bidirectional Transfer Asymmetry</h2>
+    <p class="section-lead">Evaluating frozen foundation models across three independent countries highlights a sharp distinction between <strong>within-country supervised CV</strong> (93.4–96.8%) and <strong>cross-country transfer</strong> on overlapping <em>E. coli</em> / <em>S. aureus</em>.</p>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">Figure 3A. Within-Country Performance</h3>
+            <p class="card-sub">Distinct tasks &amp; units — do not equate directly across cohorts</p>
+          </div>
+        </div>
+        <div class="chart-box short">
+          <canvas id="withinCountryChart"></canvas>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin:10px 0 0;">*Saudi KACST reports image-level accuracy (1,599 BHI images, 119 unique plates, 4-fold plate-grouped CV). 440 images lacked lighting subfolder tags (tagged <code>unknown</code>).</p>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">Figure 3B. Cross-Country Transfer (<em>E. coli</em> / <em>S. aureus</em>)</h3>
+            <p class="card-sub">Supervised probe trained in source country, tested in target country</p>
+          </div>
+        </div>
+        <div class="chart-box short">
+          <canvas id="transferChart"></canvas>
+        </div>
+        <div class="callout callout-amber" style="margin-top:10px;font-size:12.5px;padding:10px 12px;">
+          <strong>Transfer lesson:</strong> Multi-media colony crops (<strong>Portugal</strong>) → Blood colony crops (<strong>China</strong>) reached <strong>91.0%</strong> with DINOv2-B/14. Reversing direction dropped to <strong>50.0–59.8%</strong>. Combined framing + medium shift (Saudi whole-plate BHI ↔ China Blood crops) fell to <strong>47–64%</strong>.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section: Safety, Calibration & OOD -->
+  <section id="safety">
+    <div class="section-label">Calibration · Open-Set · Error Severity</div>
+    <h2>Safety Layer: Calibration, Unseen Species &amp; Cross-Gram Errors</h2>
+    <p class="section-lead">Headline accuracy hides clinically dangerous failure modes. Below we examine reliability curves, out-of-distribution (OOD) rejection on <strong>5 held-out species</strong> (<code>ppu</code>, <code>mmo</code>, <code>sag</code>, <code>bce</code>, <code>sma</code>), and Gram-group severity of misclassifications.</p>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">Figure 4. Reliability Diagram (Raw vs Temp-Scaled)</h3>
+            <p class="card-sub">Dataset19, 10 confidence bins — dashed line = ideal calibration</p>
+          </div>
+          <select id="calSelect" class="select-pill" aria-label="Select model for reliability diagram">
+            <option value="dinov2_s_auto">DINOv2-S/14 AUTO (ECE 0.0063)</option>
+            <option value="dinov2_b_gt">DINOv2-B/14 GT (ECE 0.0183)</option>
+            <option value="dinov2_s_gt">DINOv2-S/14 GT (ECE 0.0137)</option>
+            <option value="siglip2_b_gt">SigLIP 2-B GT (ECE 0.0318)</option>
+            <option value="resnet50_gt">ResNet-50 GT (ECE 0.0619)</option>
+          </select>
+        </div>
+        <div class="chart-box short">
+          <canvas id="calibrationChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">Figure 5A. Open-Set OOD Detection (5 Unseen Species)</h3>
+            <p class="card-sub">Higher AUROC &amp; lower false high-confidence rate are better</p>
+          </div>
+        </div>
+        <div class="chart-box short">
+          <canvas id="oodChart"></canvas>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin:10px 0 0;">DINOv2 cut false high-conf (≥0.90) from 59.1% (RN50) → 36.3% (S/14), yet <strong>48–55%</strong> of unseen plates still exceeded 0.80 softmax confidence.</p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px;">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Figure 5B. Clinical Error Severity Breakdown (Dataset19, n = 950 Plates)</h3>
+          <p class="card-sub">DINOv2-B/14 gained only +1.05% headline accuracy over S/14, yet <strong>halved critical cross-Gram errors (GP ↔ GN)</strong></p>
+        </div>
+      </div>
+      <div class="grid-2" style="align-items:center;">
+        <div class="chart-box short">
+          <canvas id="severityChart"></canvas>
+        </div>
+        <div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Metric (n = 950 plates)</th><th class="num">DINOv2-S/14</th><th class="num">DINOv2-B/14</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Total misclassified plates</td><td class="num">73 (7.68%)</td><td class="num"><strong>63 (6.63%)</strong></td></tr>
+                <tr><td>Same-genus errors (lowest risk)</td><td class="num">2</td><td class="num"><strong>0</strong></td></tr>
+                <tr><td>Same-Gram, different-genus</td><td class="num">49</td><td class="num">52</td></tr>
+                <tr><td><strong>CRITICAL cross-Gram (GP ↔ GN)</strong></td><td class="num"><span class="pill pill-fail">22 (2.32%)</span></td><td class="num"><span class="pill pill-warn">11 (1.16%)</span></td></tr>
+                <tr><td>Top error pairs</td><td class="num" style="font-size:12px;"><code>bce→ppu</code> (10)<br><code>cst→sep</code> (8)</td><td class="num" style="font-size:12px;"><code>sma→aba</code> (9)<br><code>aba→sma</code> (6), <code>kpn→sma</code> (6)</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout callout-blue" style="font-size:12.5px;">
+            <strong>Nested (leak-free) temperature scaling:</strong> DINOv2-S ECE raw <code>0.0137</code> → nested <code>0.0205</code> (mean T = 1.13); DINOv2-B <code>0.0192 → 0.0241</code> (T = 1.22); ResNet-50 <code>0.0619 → 0.0330</code> (T = 1.25).
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section: Ablations & Min Colonies -->
+  <section id="ablations">
+    <div class="section-label">Mechanism &amp; Bedside Rule</div>
+    <h2>Morphology Ablations &amp; Minimum Colonies Needed (k = 1–20)</h2>
+    <p class="section-lead">Testing whether frozen DINOv2 relies on colony morphology or agar background/color, and quantifying how many isolated colonies per plate are required for stable presumptive ID.</p>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">Figure 6A. Masking, Grayscale &amp; Fusion (DINOv2-S/14)</h3>
+            <p class="card-sub">Bars show plate accuracy with isolate-clustered 95% CIs</p>
+          </div>
+        </div>
+        <div class="chart-box short">
+          <canvas id="ablationChart"></canvas>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin:10px 0 0;">Zeroing outer agar kept <strong>89.68%</strong>; pure grayscale (no color) kept <strong>86.84%</strong>. Colony crops beat whole-plate images (<code>78.11%</code>) by +14.2 percentage points.</p>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h3 class="card-title">Figure 6B. Subsampling Curve — Minimum Colonies (k)</h3>
+            <p class="card-sub">Mean accuracy across 5 random seeds (identical isolate folds)</p>
+          </div>
+        </div>
+        <div class="chart-box short">
+          <canvas id="minKChart"></canvas>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin:10px 0 0;">Steep gain from <strong>k = 1 → 5</strong> (69.5% → 88.8% DINOv2-S; 68.7% → 88.3% DINOv2-B), plateauing beyond <strong>k = 10</strong> (90.7% S / 91.4% B vs 92.3% / 93.4% at k = 20).</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section: Per-Species Recall -->
+  <section id="species">
+    <div class="section-label">Granular Error Profile</div>
+    <h2>Figure 7. Per-Species Recall on Dataset19 (n = 50 Plates / Species)</h2>
+    <p class="section-lead">Comparing frozen <strong>DINOv2-S/14 (384-d)</strong> vs <strong>ResNet-50 (2,048-d)</strong> across all 19 clinical-isolate species. Color tags indicate Blood agar (11 spp) vs MacConkey agar (8 spp). Note: prefix codes <code>eca</code>, <code>ses</code>, and <code>stm</code> are retained verbatim pending Latin confirmation against Dataset19 metadata.</p>
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h3 class="card-title">Plate-Level Recall by Species</h3>
+          <p class="card-sub">Click to sort by DINOv2 recall or Δ advantage over ResNet-50</p>
+        </div>
+        <div class="toggle-group" id="spSortToggle">
+          <button class="toggle-btn active" data-sort="dino">Sort: DINOv2 Recall</button>
+          <button class="toggle-btn" data-sort="delta">Sort: Δ (DINO − RN50)</button>
+          <button class="toggle-btn" data-sort="medium">Sort: Agar Medium</button>
+        </div>
+      </div>
+      <div class="chart-box tall">
+        <canvas id="speciesChart"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section: Sortable Summary Table & Provenance Audit -->
+  <section id="tables">
+    <div class="section-label">Verified Numeric Tables</div>
+    <h2>Summary Benchmark &amp; Integrity Audit Logs</h2>
+    <div class="card">
+      <h3 class="card-title" style="margin-bottom:4px;">Table 1. Multi-Backbone &amp; Pipeline Summary (Dataset19, 950 Plates, 4-Fold Isolate CV)</h3>
+      <p class="card-sub" style="margin-bottom:12px;">Click any column header to sort numerically or alphabetically.</p>
+      <div class="table-wrap">
+        <table id="summaryTable">
+          <thead>
+            <tr>
+              <th class="sortable" data-col="0">Model &amp; Crop Source</th>
+              <th class="sortable" data-col="1">Dim</th>
+              <th class="sortable" data-col="2">Acc (%)</th>
+              <th class="sortable" data-col="3">Macro-F1</th>
+              <th class="sortable" data-col="4">Top-3 (%)</th>
+              <th class="sortable" data-col="5">ECE (raw)</th>
+              <th class="sortable" data-col="6">Brier (raw)</th>
+              <th class="sortable" data-col="7">Sel @ 80%</th>
+              <th class="sortable" data-col="8">Sel @ 60%</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>DINOv2-B/14 (GT crops)</strong></td><td class="num">768</td><td class="num">93.37</td><td class="num">0.9337</td><td class="num">99.79</td><td class="num">0.0183</td><td class="num">0.1045</td><td class="num">97.76</td><td class="num">99.12</td></tr>
+            <tr><td><strong>DINOv2-S/14 (AUTO E2E)</strong></td><td class="num">384</td><td class="num">93.16</td><td class="num">0.9320</td><td class="num">99.58</td><td class="num">0.0063</td><td class="num">0.1064</td><td class="num">98.16</td><td class="num">99.30</td></tr>
+            <tr><td>DINOv2-S/14 (GT crops)</td><td class="num">384</td><td class="num">92.32</td><td class="num">0.9231</td><td class="num">99.58</td><td class="num">0.0137</td><td class="num">0.1165</td><td class="num">97.76</td><td class="num">99.12</td></tr>
+            <tr><td>DINOv2-B/14 (AUTO E2E)</td><td class="num">768</td><td class="num">91.68</td><td class="num">0.9173</td><td class="num">99.37</td><td class="num">0.0227</td><td class="num">0.1242</td><td class="num">98.03</td><td class="num">99.47</td></tr>
+            <tr><td>SigLIP 2-B (GT crops)</td><td class="num">768</td><td class="num">89.47</td><td class="num">0.8933</td><td class="num">98.21</td><td class="num">0.0318</td><td class="num">0.1507</td><td class="num">98.16</td><td class="num">99.12</td></tr>
+            <tr><td>RN50 + DINOv2-S Fuse (GT)</td><td class="num">2432</td><td class="num">89.26</td><td class="num">0.8936</td><td class="num">99.58</td><td class="num">—</td><td class="num">—</td><td class="num">97.50</td><td class="num">98.77</td></tr>
+            <tr><td>ResNet-50 (GT crops)</td><td class="num">2048</td><td class="num">86.42</td><td class="num">0.8645</td><td class="num">99.26</td><td class="num">0.0619</td><td class="num">0.1903</td><td class="num">95.39</td><td class="num">98.60</td></tr>
+            <tr><td>Median RGB only (shortcut check)</td><td class="num">3</td><td class="num">22.74</td><td class="num">0.2054</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title" style="margin-bottom:4px;">Table 2. Provenance, Leakage &amp; Reproducibility Audit</h3>
+      <p class="card-sub" style="margin-bottom:12px;">All automated checks executed prior to manuscript drafting (TRIPOD+AI / STARD-AI transparency).</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Audit Domain</th><th>Check Performed</th><th>Verified Result</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>Deduplication</td><td>Dataset19 (950) vs Pereira (165)</td><td>0 exact SHA-256; 0 near dhash (min Hamming = 15)</td><td><span class="pill pill-pass">PASS</span></td></tr>
+            <tr><td>Deduplication</td><td>Pereira (165) vs Naito sample (64)</td><td>0 exact SHA-256; 0 near dhash (min Hamming = 13)</td><td><span class="pill pill-pass">PASS</span></td></tr>
+            <tr><td>Deduplication</td><td>Dataset19 (950) vs Naito sample (64)</td><td>0 exact SHA-256 (3,338 uniform red-agar tile near-hashes)</td><td><span class="pill pill-pass">PASS</span></td></tr>
+            <tr><td>Leakage check</td><td>Dataset19 4-fold StratifiedGroupKFold</td><td>0 overlapping isolates across all 4 folds (151 isolates)</td><td><span class="pill pill-pass">PASS</span></td></tr>
+            <tr><td>Leakage check</td><td>KACST 4-fold plate-grouped CV</td><td>[0, 0, 0, 0] overlapping plates across folds (119 plates)</td><td><span class="pill pill-pass">PASS</span></td></tr>
+            <tr><td>Denominator check</td><td>YOLOv8m-AGAR &amp; Curated Phase 1B</td><td>TP+FN = 59,221 GT; TP+FP = 22,585 &amp; 43,003 Pred</td><td><span class="pill pill-pass">PASS</span></td></tr>
+            <tr><td>Class-ID metadata</td><td><code>model.names</code> in Pereira releases</td><td>Swapped indices 0 ↔ 2 detected &amp; documented</td><td><span class="pill pill-warn">FIXED</span></td></tr>
+            <tr><td>External archive</td><td>Mendeley <code>fdkxvczf4c/1</code> contact sheet</td><td>Watermarked stock / 3rd-party lab images detected</td><td><span class="pill pill-fail">EXCLUDED</span></td></tr>
+            <tr><td>Safe weights</td><td>Naito ResNet-50 <code>.pth</code> (n = 2)</td><td><code>torch.load(weights_only=True)</code> safe; fc [10, 2048]</td><td><span class="pill pill-pass">PASS</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section: Expandable Research Themes -->
+  <section id="themes">
+    <div class="section-label">Discussion Synthesis</div>
+    <h2>Core Research Themes (Expandable)</h2>
+    <p class="section-lead">Distilled from the combined manuscript themes blueprint (<code>themes.md</code>), balancing key findings against strict methodological caveats.</p>
+
+    <details class="theme" open>
+      <summary>1. Internal Benchmarks Hide Severe Culture-Medium Domain Shift</summary>
+      <div class="theme-body">
+        <ul>
+          <li>Pereira et al. reported <code>69.0%</code> mAP (YOLOv8m) and <code>70.5%</code> (WBF ensemble) on AGAR [1], yet on external Dataset19 plates [2] <code>yolov8m_agar_total</code> fell to <strong>F1 = 0.024</strong> on Blood agar vs <strong>0.842</strong> on MacConkey agar.</li>
+          <li>Fine-tuning on 165 multi-media smartphone plates cut Blood-agar counting MAE by 68.9%, rescuing <em>detection</em> even while <em>classification</em> remained unreliable (62.5% of raw predicted boxes on <em>E. coli</em> plates called <em>S. aureus</em>).</li>
+          <li><strong>Caveat:</strong> Species mix and acquisition differ between media; this is a strong medium-associated collapse rather than isolated proof of a single causal factor.</li>
+        </ul>
+      </div>
+    </details>
+    <details class="theme">
+      <summary>2. Closed-Set OOD Hazards, Calibration Limits &amp; Mandatory Provenance Audits</summary>
+      <div class="theme-body">
+        <ul>
+          <li>A 3-class detector cannot abstain: it labeled all 17 unseen Dataset19 species with high confidence.</li>
+          <li>DINOv2 improved open-set rejection over ResNet-50 (<code>AUROC 0.822–0.829 vs 0.686</code>), yet <strong>48–55%</strong> of held-out unseen species still received softmax ≥0.80. Low internal ECE (<code>0.0063–0.0183</code>) does <strong>not</strong> guarantee safe unknown-species rejection under shift [16].</li>
+          <li>Visual contact-sheet audits and direct <code>model.names</code> inspection caught watermarked stock images (<code>fdkxvczf4c/1</code>) and swapped checkpoint indices (<code>0 ↔ 2</code>), reinforcing TRIPOD+AI [3] and STARD-AI [4].</li>
+        </ul>
+      </div>
+    </details>
+    <details class="theme">
+      <summary>3. Morphology Over Color — Shortcut Audit &amp; Bedside Colony Thresholds</summary>
+      <div class="theme-body">
+        <ul>
+          <li>Central median RGB achieved only <code>22.74%</code>; masking outer agar to neutral gray kept <code>89.68%</code>; stripping all color (pure grayscale) still achieved <code>86.84%</code> across 19 species.</li>
+          <li>Colony crops outperformed whole-plate images by +14.2 percentage points (<code>92.32% vs 78.11%</code>). Subsampling curves show <strong>5–10 isolated colonies</strong> capture most of the achievable plate-level accuracy.</li>
+        </ul>
+      </div>
+    </details>
+    <details class="theme">
+      <summary>4. Biological Independence, Pseudoreplication &amp; Cross-Country Asymmetry</summary>
+      <div class="theme-body">
+        <ul>
+          <li>59,221 colonies on 950 plates represent only <strong>151 unique clinical isolates</strong>; 1,599 Saudi images represent <strong>119 unique plates</strong>. Treating images/colonies as independent inflates precision.</li>
+          <li>Within-country supervised CV is strong everywhere (<code>93.4–96.8%</code>), but cross-country transfer only held in one direction when framing matched and source media were diverse (Portugal→China <code>91.0%</code>). Compare cautiously against BacterioSight [15], WASPLab [11,19], APAS [12], and DeepColony [7].</li>
+        </ul>
+      </div>
+    </details>
+    <details class="theme">
+      <summary>5. Pure-Isolate Species ID ≠ Clinical Urine Culture Interpretation or AST</summary>
+      <div class="theme-body">
+        <ul>
+          <li>Curated positives cannot validate negative predictive value (no growth), mixed cultures, contamination, or quantitative CFU/mL thresholds without calibrated inoculum volume and prospective consecutive sampling.</li>
+          <li>Smartphone AST feasibility (e.g., Antibiogo [9]) is a separate disk-diffusion task; colony photos do <strong>not</strong> predict antimicrobial susceptibility or MICs. Future silent validation at Santosh Medical College must link de-identified images to blinded VITEK 2 and evaluate human factors under DECIDE-AI [17].</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <!-- Section: Teaching Takeaways -->
+  <section id="teaching">
+    <div class="section-label">For Residents, Fellows &amp; Collaborators</div>
+    <h2>Six High-Yield Teaching Takeaways</h2>
+    <div class="grid-3">
+      <div class="teach-card crimson">
+        <div class="teach-num">Takeaway 01</div>
+        <h3>Always stratify external failures</h3>
+        <p>Headline overall accuracy (F1 = 0.514) hid a <strong>35-fold gap</strong> between translucent MacConkey (0.842) and opaque Blood agar (0.024). Stratify by medium, device, and hospital site before trusting any AI score.</p>
+      </div>
+      <div class="teach-card">
+        <div class="teach-num">Takeaway 02</div>
+        <h3>Count isolates, not pixels or colonies</h3>
+        <p>59,221 colonies sound massive, but 151 isolates drive true biological variance. Always group train/validation splits and bootstrap CIs at the isolate or patient level to avoid pseudoreplication.</p>
+      </div>
+      <div class="teach-card amber">
+        <div class="teach-num">Takeaway 03</div>
+        <h3>Audit weights &amp; datasets visually</h3>
+        <p>Silent metadata bugs (swapped class IDs <code>0 ↔ 2</code>) and watermarked web-scraped datasets pass automated pipelines invisibly. Contact sheets and <code>model.names</code> checks save months of wasted research.</p>
+      </div>
+      <div class="teach-card blue">
+        <div class="teach-num">Takeaway 04</div>
+        <h3>Cross-Gram errors beat raw accuracy</h3>
+        <p>DINOv2-B/14 beat S/14 by only +1.05% overall accuracy, yet <strong>halved GP ↔ GN cross-Gram errors</strong> (22 → 11 / 950). In clinical microbiology, where empiric therapy follows Gram status, severity-weighted metrics are essential.</p>
+      </div>
+      <div class="teach-card indigo">
+        <div class="teach-num">Takeaway 05</div>
+        <h3>Calibration ≠ open-set safety</h3>
+        <p>A model can have near-zero calibration error (ECE = 0.006) on <em>known</em> species while still assigning ≥0.80 confidence to ~50% of <em>unseen</em> pathogens. Deferral and OOD rejection remain mandatory.</p>
+      </div>
+      <div class="teach-card">
+        <div class="teach-num">Takeaway 06</div>
+        <h3>What India's prospective study needs</h3>
+        <p>Before clinical use, collect local multi-media smartphone plates consecutively under IEC approval—including <strong>no-growth, mixed growth, contaminants, and rare pathogens</strong>—validated silently against blinded VITEK 2.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section: References -->
+  <section id="refs">
+    <div class="section-label">Bibliography</div>
+    <h2>Verified Vancouver References</h2>
+    <div class="card">
+      <ol class="refs">
+        <li>Pereira JD, Veloso B, Gama J. Deep neural networks in medical microbiology for bacterial colonies classification. <em>Sci Rep</em>. 2026;16:21683. <a href="https://doi.org/10.1038/s41598-026-48621-0" target="_blank" rel="noopener">doi:10.1038/s41598-026-48621-0</a>.</li>
+        <li>Du J, Yang C, Sun M, Sun Q, Wang M, Ji X, et al. High-Resolution Colony Images of Clinically Isolated Bacteria for Automated Detection and Deep Learning. <em>Sci Data</em>. 2026;13:757. <a href="https://doi.org/10.1038/s41597-026-07095-5" target="_blank" rel="noopener">doi:10.1038/s41597-026-07095-5</a>.</li>
+        <li>Collins GS, Moons KGM, Dhiman P, Riley RD, Beam AL, Van Calster B, et al. TRIPOD+AI statement: updated guidance for reporting clinical prediction models that use regression or machine learning methods. <em>BMJ</em>. 2024;385:e078378. <a href="https://doi.org/10.1136/bmj-2023-078378" target="_blank" rel="noopener">doi:10.1136/bmj-2023-078378</a>.</li>
+        <li>Sounderajah V, Guni A, Liu X, Collins GS, Karthikesalingam A, Markar SR, et al. The STARD-AI reporting guideline for diagnostic accuracy studies using artificial intelligence. <em>Nat Med</em>. 2025;31:3283-3289. <a href="https://doi.org/10.1038/s41591-025-03953-8" target="_blank" rel="noopener">doi:10.1038/s41591-025-03953-8</a>.</li>
+        <li>Oquab M, Darcet T, Moutakanni T, Vo H, Szafraniec M, Khalidov V, et al. DINOv2: Learning robust visual features without supervision. <em>Trans Mach Learn Res</em>. 2024. <a href="https://arxiv.org/abs/2304.07193" target="_blank" rel="noopener">arXiv:2304.07193</a>.</li>
+        <li>Naito T, Takei S, Misawa S, Kuribara M, Tabe Y. Dual-input deep learning system for microbial identification from blood agar plates. <em>PLoS One</em>. 2026;21(7):e0353761. <a href="https://doi.org/10.1371/journal.pone.0353761" target="_blank" rel="noopener">doi:10.1371/journal.pone.0353761</a>.</li>
+        <li>Signoroni A, Ferrari A, Lombardi S, Savardi M, Fontana S, Culbreath K. Hierarchical AI enables global interpretation of culture plates in the era of digital microbiology. <em>Nat Commun</em>. 2023;14:6874. <a href="https://doi.org/10.1038/s41467-023-42563-1" target="_blank" rel="noopener">doi:10.1038/s41467-023-42563-1</a>.</li>
+        <li>Li X, Wang J, Xiao M, Jia P, Li D, Hu Y, et al. Artificial intelligence for microbial colony analysis: plate-reading challenges, method selection, and validation. <em>Microorganisms</em>. 2026;14(10):2251. <a href="https://doi.org/10.3390/microorganisms14102251" target="_blank" rel="noopener">doi:10.3390/microorganisms14102251</a>.</li>
+        <li>Pascucci M, Royer G, Adamek J, Asimakopoulos MA, Benmansour S, Bouchard C, et al. AI-based mobile application to fight antibiotic resistance. <em>Nat Commun</em>. 2021;12(1):1173. <a href="https://doi.org/10.1038/s41467-021-21187-3" target="_blank" rel="noopener">doi:10.1038/s41467-021-21187-3</a>.</li>
+        <li>Majchrowska S, Pawłowski J, Guła G, Bonus T, Hanas A, Loch A, et al. AGAR: a microbial colony dataset for deep learning detection. arXiv; 2021. <a href="https://arxiv.org/abs/2108.01234" target="_blank" rel="noopener">arXiv:2108.01234</a>.</li>
+        <li>Faron ML, Buchan BW, Relich RF, Clark J, Ledeboer NA. Evaluation of the WASPLab segregation software to automatically analyze urine cultures using routine blood and MacConkey agars. <em>J Clin Microbiol</em>. 2020;58(4):e01683-19. <a href="https://doi.org/10.1128/JCM.01683-19" target="_blank" rel="noopener">doi:10.1128/JCM.01683-19</a>.</li>
+        <li>Glasson J, Hill R, Summerford M, Olden D, Papadopoulos F, Young S, et al. Multicenter evaluation of an image analysis device (APAS). <em>Ann Lab Med</em>. 2017;37(6):499-504. <a href="https://doi.org/10.3343/alm.2017.37.6.499" target="_blank" rel="noopener">doi:10.3343/alm.2017.37.6.499</a>.</li>
+        <li>Asnicar F, Thomas AM, Passerini A, Waldron L, Segata N. Machine learning for microbiologists. <em>Nat Rev Microbiol</em>. 2024;22:191-205. <a href="https://doi.org/10.1038/s41579-023-00984-1" target="_blank" rel="noopener">doi:10.1038/s41579-023-00984-1</a>.</li>
+        <li>Ly CO, Unnikrishnan B, Tadic T, Patel T, Duhamel J, Kandel S, et al. Shortcut learning in medical AI hinders generalization. <em>NPJ Digit Med</em>. 2024;7:124. <a href="https://doi.org/10.1038/s41746-024-01118-4" target="_blank" rel="noopener">doi:10.1038/s41746-024-01118-4</a>.</li>
+        <li>Alouani DJ, Ransom EM, Jani M, Burnham CA, Rhoads DD, Sadri N. Deep convolutional neural networks implementation for the analysis of urine culture. <em>Clin Chem</em>. 2022;68(4):574-583. <a href="https://doi.org/10.1093/clinchem/hvab270" target="_blank" rel="noopener">doi:10.1093/clinchem/hvab270</a>.</li>
+        <li>Ovadia Y, Fertig E, Ren J, Nado Z, Sculley D, Nowozin S, et al. Can you trust your model's uncertainty? Evaluating predictive uncertainty under dataset shift. <em>Adv Neural Inf Process Syst</em>. 2019;32. <a href="https://proceedings.neurips.cc/paper/2019/hash/8558cb408c1d76621371888657d2eb1d-Abstract.html" target="_blank" rel="noopener">NeurIPS 2019</a>.</li>
+        <li>Vasey B, Nagendran M, Campbell B, Clifton DA, Collins GS, Denaxas S, et al. Reporting guideline for the early stage clinical evaluation of decision support systems driven by artificial intelligence: DECIDE-AI. <em>BMJ</em>. 2022;377:e070904. <a href="https://doi.org/10.1136/bmj-2022-070904" target="_blank" rel="noopener">doi:10.1136/bmj-2022-070904</a>.</li>
+        <li>Weber L, Hussen MM, Veeraraghavan B, Meijer E, Gütlin Y, Guerrero-López A, et al. State-of-the-art in automated image-based species identification systems. <em>Front Cell Infect Microbiol</em>. 2026;16:1818023. <a href="https://doi.org/10.3389/fcimb.2026.1818023" target="_blank" rel="noopener">doi:10.3389/fcimb.2026.1818023</a>.</li>
+        <li>Faron ML, Buchan BW, Samra H, Ledeboer NA. Evaluation of WASPLab software to automatically read chromID CPS Elite agar for reporting of urine cultures. <em>J Clin Microbiol</em>. 2020;58(1):e00540-19. <a href="https://doi.org/10.1128/JCM.00540-19" target="_blank" rel="noopener">doi:10.1128/JCM.00540-19</a>.</li>
+        <li>Perlemoine P, Belissard J, Burtschell B, Halli N, Martin L, Brunet C, et al. Non-destructive label-free automated identification of bacterial colonies using digital holography and CNN algorithms. <em>Microbiol Spectr</em>. 2026;14(8):e00080-26. <a href="https://doi.org/10.1128/spectrum.00080-26" target="_blank" rel="noopener">doi:10.1128/spectrum.00080-26</a>.</li>
+      </ol>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  Prepared for preliminary research dissemination &amp; academic collaboration · Dr Anupam K. Singh, MD · Santosh Medical College, Ghaziabad · Data audited 26–27 Dec 2026 · Published via <code>medstats.github.io/colony.html</code>
+</footer>
+
+<script>
+// Custom Chart.js plugin to draw vertical 95% CI error bars
+const errorBarPlugin = {
+  id: 'errorBarPlugin',
+  afterDatasetsDraw(chart) {
+    const ctx = chart.ctx;
+    chart.data.datasets.forEach((ds, i) => {
+      if (!ds.ci) return;
+      const meta = chart.getDatasetMeta(i);
+      if (meta.hidden) return;
+      ctx.save();
+      ctx.strokeStyle = ds.ciColor || '#0f172a';
+      ctx.lineWidth = 1.8;
+      meta.data.forEach((bar, idx) => {
+        const ci = ds.ci[idx];
+        if (!ci) return;
+        const yLow = chart.scales.y.getPixelForValue(ci[0]);
+        const yHigh = chart.scales.y.getPixelForValue(ci[1]);
+        const x = bar.x;
+        ctx.beginPath();
+        ctx.moveTo(x, yLow);
+        ctx.lineTo(x, yHigh);
+        ctx.moveTo(x - 5, yLow);
+        ctx.lineTo(x + 5, yLow);
+        ctx.moveTo(x - 5, yHigh);
+        ctx.lineTo(x + 5, yHigh);
+        ctx.stroke();
+      });
+      ctx.restore();
+    });
+  }
+};
+Chart.register(errorBarPlugin);
+Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif';
+Chart.defaults.color = '#334155';
+
+// ---------- Figure 1: Detector Domain Shift ----------
+const detLabels = ['All 950 plates', 'Blood agar (n=550)', 'MacConkey (n=400)', 'eco (n=50)', 'sau (n=50)', 'ppu OOD (n=50)'];
+const detData = {
+  f1: {
+    agar: [0.514, 0.024, 0.842, 0.000, 0.029, 0.031],
+    curated: [0.549, 0.333, 0.803, 0.840, 0.347, 0.831],
+    yMax: 1.0,
+    yLabel: 'Class-Agnostic F1 Score'
+  },
+  recall: {
+    agar: [0.355, 0.012, 0.768, 0.000, 0.015, 0.016],
+    curated: [0.474, 0.285, 0.702, 0.885, 0.325, 0.774],
+    yMax: 1.0,
+    yLabel: 'Detection Recall (IoU ≥ 0.50)'
+  },
+  precision: {
+    agar: [0.931, 0.873, 0.932, 0.000, 0.935, 0.922],
+    curated: [0.653, 0.403, 0.937, 0.798, 0.373, 0.897],
+    yMax: 1.05,
+    yLabel: 'Detection Precision'
+  },
+  mae: {
+    agar: [39.87, 58.00, 14.94, 31.50, 57.74, 73.36],
+    curated: [17.85, 18.06, 17.56, 5.18, 7.60, 10.42],
+    yMax: 85,
+    yLabel: 'Counting MAE (colonies / plate)'
+  }
+};
+
+const detectorChart = new Chart(document.getElementById('detectorChart'), {
+  type: 'bar',
+  data: {
+    labels: detLabels,
+    datasets: [
+      { label: 'yolov8m_agar_total (AGAR only)', data: detData.f1.agar, backgroundColor: '#be123c', borderRadius: 5 },
+      { label: 'yolov8m_curated_from_agar (multi-media FT)', data: detData.f1.curated, backgroundColor: '#0f766e', borderRadius: 5 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: {
+      y: { beginAtZero: true, max: detData.f1.yMax, title: { display: true, text: detData.f1.yLabel } },
+      x: { grid: { display: false } }
+    },
+    plugins: { legend: { position: 'top' } }
+  }
+});
+
+document.querySelectorAll('#detToggle button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#detToggle button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const m = detData[btn.dataset.mode];
+    detectorChart.data.datasets[0].data = m.agar;
+    detectorChart.data.datasets[1].data = m.curated;
+    detectorChart.options.scales.y.max = m.yMax;
+    detectorChart.options.scales.y.title.text = m.yLabel;
+    detectorChart.update();
+  });
+});
+
+// ---------- Figure 2: 4-Backbone Leaderboard ----------
+const benchLabels = ['RGB only\n(shortcut)', 'ResNet-50\n(GT)', 'SigLIP 2-B\n(GT)', 'DINOv2-B/14\n(AUTO E2E)', 'DINOv2-S/14\n(GT)', 'DINOv2-S/14\n(AUTO E2E)', 'DINOv2-B/14\n(GT)'];
+const benchChart = new Chart(document.getElementById('benchmarkChart'), {
+  type: 'bar',
+  data: {
+    labels: benchLabels,
+    datasets: [{
+      label: 'Plate Accuracy (%) — 4-fold isolate CV',
+      data: [22.74, 86.42, 89.47, 91.68, 92.32, 93.16, 93.37],
+      backgroundColor: ['#94a3b8', '#64748b', '#4338ca', '#14b8a6', '#0f766e', '#0d9488', '#1d4ed8'],
+      borderRadius: 6,
+      ci: [null, [80.81, 91.40], [84.01, 94.15], null, [88.70, 95.31], null, [90.52, 95.77]],
+      ciColor: '#0f172a'
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: {
+      y: { beginAtZero: true, max: 102, title: { display: true, text: 'Percentage (%)' } },
+      x: { grid: { display: false } }
+    },
+    plugins: { legend: { position: 'top' } }
+  }
+});
+
+document.querySelectorAll('#benchToggle button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#benchToggle button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const mode = btn.dataset.mode;
+    if (mode === 'acc') {
+      benchChart.data.labels = benchLabels;
+      benchChart.data.datasets = [{
+        label: 'Plate Accuracy (%) — 4-fold isolate CV',
+        data: [22.74, 86.42, 89.47, 91.68, 92.32, 93.16, 93.37],
+        backgroundColor: ['#94a3b8', '#64748b', '#4338ca', '#14b8a6', '#0f766e', '#0d9488', '#1d4ed8'],
+        borderRadius: 6,
+        ci: [null, [80.81, 91.40], [84.01, 94.15], null, [88.70, 95.31], null, [90.52, 95.77]],
+        ciColor: '#0f172a'
+      }];
+      benchChart.options.scales.y.min = 0;
+    } else if (mode === 'f1') {
+      benchChart.data.labels = benchLabels;
+      benchChart.data.datasets = [{
+        label: 'Macro-F1 × 100 (4-fold isolate CV)',
+        data: [20.54, 86.45, 89.33, 91.73, 92.31, 93.20, 93.37],
+        backgroundColor: ['#94a3b8', '#64748b', '#4338ca', '#14b8a6', '#0f766e', '#0d9488', '#1d4ed8'],
+        borderRadius: 6,
+        ci: [null, [79.24, 90.98], [82.08, 93.61], null, [86.86, 94.93], null, [88.94, 95.33]],
+        ciColor: '#0f172a'
+      }];
+      benchChart.options.scales.y.min = 0;
+    } else {
+      benchChart.data.labels = ['ResNet-50 (GT)', 'SigLIP 2-B (GT)', 'DINOv2-S (GT)', 'DINOv2-B (GT)', 'DINOv2-S (AUTO)', 'DINOv2-B (AUTO)'];
+      benchChart.data.datasets = [
+        { label: '100% Coverage', data: [86.42, 89.47, 92.32, 93.37, 93.16, 91.68], backgroundColor: '#64748b', borderRadius: 4 },
+        { label: '80% Coverage', data: [95.39, 98.16, 97.76, 97.76, 98.16, 98.03], backgroundColor: '#0f766e', borderRadius: 4 },
+        { label: '60% Coverage', data: [98.60, 99.12, 99.12, 99.12, 99.30, 99.47], backgroundColor: '#1d4ed8', borderRadius: 4 }
+      ];
+      benchChart.options.scales.y.min = 82;
+    }
+    benchChart.update();
+  });
+});
+
+// ---------- Figure 3A: Within-Country ----------
+new Chart(document.getElementById('withinCountryChart'), {
+  type: 'bar',
+  data: {
+    labels: ['China — Dataset19\n(19 spp, plate)', 'Portugal — Pereira\n(3 spp, 4 media)', 'Saudi — KACST*\n(4 spp, BHI phone)'],
+    datasets: [
+      { label: 'DINOv2-S/14', data: [92.32, 93.79, 94.62], backgroundColor: '#14b8a6', borderRadius: 5 },
+      { label: 'DINOv2-B/14', data: [93.37, 93.79, 96.81], backgroundColor: '#0f766e', borderRadius: 5 },
+      { label: 'SigLIP 2-B', data: [89.47, 95.65, 95.43], backgroundColor: '#4338ca', borderRadius: 5 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: { y: { min: 80, max: 100, title: { display: true, text: 'Accuracy (%)' } }, x: { grid: { display: false } } },
+    plugins: { legend: { position: 'top' } }
+  }
+});
+
+// ---------- Figure 3B: Cross-Country Transfer ----------
+new Chart(document.getElementById('transferChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Portugal → China\n(matched framing)', 'China → Portugal\n(reverse)', 'Saudi → China\n(shift framing+med)', 'China → Saudi\n(shift framing+med)'],
+    datasets: [
+      { label: 'DINOv2-S/14', data: [61.00, 57.84, 64.00, 49.88], backgroundColor: '#14b8a6', borderRadius: 5 },
+      { label: 'DINOv2-B/14', data: [91.00, 50.00, 47.00, 51.16], backgroundColor: '#0f766e', borderRadius: 5 },
+      { label: 'SigLIP 2-B', data: [51.00, 59.80, 49.00, 48.03], backgroundColor: '#4338ca', borderRadius: 5 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: { y: { beginAtZero: true, max: 100, title: { display: true, text: 'Binary Accuracy (%) — E. coli / S. aureus' } }, x: { grid: { display: false } } },
+    plugins: { legend: { position: 'top' } }
+  }
+});
+
+// ---------- Figure 4: Reliability Diagram ----------
+const calData = {
+  dinov2_s_auto: {
+    raw_conf: [0.3626, 0.4615, 0.5474, 0.6527, 0.7541, 0.8564, 0.9840],
+    raw_acc:  [0.6000, 0.5000, 0.5455, 0.6818, 0.7895, 0.8545, 0.9817],
+    cal_conf: [0.3619, 0.4647, 0.5495, 0.6534, 0.7537, 0.8584, 0.9842],
+    cal_acc:  [0.6000, 0.4444, 0.5758, 0.6818, 0.7838, 0.8667, 0.9816],
+    label: 'DINOv2-S AUTO'
+  },
+  dinov2_b_gt: {
+    raw_conf: [0.3685, 0.4750, 0.5551, 0.6503, 0.7533, 0.8566, 0.9887],
+    raw_acc:  [0.4000, 0.5714, 0.5217, 0.6944, 0.7955, 0.9077, 0.9777],
+    cal_conf: [0.3587, 0.4683, 0.5592, 0.6548, 0.7525, 0.8516, 0.9864],
+    cal_acc:  [0.4000, 0.5625, 0.5862, 0.7222, 0.8085, 0.9206, 0.9775],
+    label: 'DINOv2-B GT'
+  },
+  dinov2_s_gt: {
+    raw_conf: [0.2396, 0.3204, 0.4700, 0.5570, 0.6526, 0.7472, 0.8559, 0.9865],
+    raw_acc:  [0.0000, 0.0000, 0.3333, 0.5556, 0.7097, 0.7600, 0.8429, 0.9775],
+    cal_conf: [0.2638, 0.3402, 0.4719, 0.5576, 0.6531, 0.7514, 0.8601, 0.9854],
+    cal_acc:  [0.0000, 0.0000, 0.4000, 0.5556, 0.6829, 0.8235, 0.8554, 0.9821],
+    label: 'DINOv2-S GT'
+  },
+  siglip2_b_gt: {
+    raw_conf: [0.2534, 0.3664, 0.4617, 0.5453, 0.6511, 0.7492, 0.8495, 0.9901],
+    raw_acc:  [0.5000, 0.1429, 0.2609, 0.5278, 0.6579, 0.4571, 0.7234, 0.9816],
+    cal_conf: [0.2693, 0.3587, 0.4621, 0.5507, 0.6455, 0.7515, 0.8555, 0.9834],
+    cal_acc:  [0.5000, 0.2222, 0.4375, 0.5455, 0.5897, 0.6667, 0.8852, 0.9860],
+    label: 'SigLIP 2-B GT'
+  },
+  resnet50_gt: {
+    raw_conf: [0.2957, 0.3543, 0.4576, 0.5523, 0.6476, 0.7495, 0.8533, 0.9878],
+    raw_acc:  [1.0000, 0.1250, 0.1765, 0.5294, 0.4444, 0.5897, 0.6212, 0.9586],
+    cal_conf: [0.2647, 0.3553, 0.4573, 0.5457, 0.6498, 0.7481, 0.8527, 0.9804],
+    cal_acc:  [0.2500, 0.2727, 0.4062, 0.4324, 0.5769, 0.6346, 0.8041, 0.9729],
+    label: 'ResNet-50 GT'
+  }
+};
+
+function makeCalPoints(xs, ys) {
+  return xs.map((x, i) => ({ x, y: ys[i] }));
+}
+
+const calChart = new Chart(document.getElementById('calibrationChart'), {
+  type: 'scatter',
+  data: {
+    datasets: [
+      { label: 'Ideal calibration', data: [{ x: 0.2, y: 0.2 }, { x: 1, y: 1 }], showLine: true, borderColor: '#94a3b8', borderDash: [6, 4], pointRadius: 0, fill: false },
+      { label: 'Raw probabilities', data: makeCalPoints(calData.dinov2_s_auto.raw_conf, calData.dinov2_s_auto.raw_acc), showLine: true, borderColor: '#be123c', backgroundColor: '#be123c', pointRadius: 4 },
+      { label: 'Temp-scaled', data: makeCalPoints(calData.dinov2_s_auto.cal_conf, calData.dinov2_s_auto.cal_acc), showLine: true, borderColor: '#0f766e', backgroundColor: '#0f766e', pointRadius: 4 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: {
+      x: { min: 0.2, max: 1.0, title: { display: true, text: 'Mean Predicted Confidence' } },
+      y: { min: 0.0, max: 1.02, title: { display: true, text: 'Observed Accuracy' } }
+    },
+    plugins: { legend: { position: 'top' } }
+  }
+});
+
+document.getElementById('calSelect').addEventListener('change', (e) => {
+  const d = calData[e.target.value];
+  calChart.data.datasets[1].data = makeCalPoints(d.raw_conf, d.raw_acc);
+  calChart.data.datasets[2].data = makeCalPoints(d.cal_conf, d.cal_acc);
+  calChart.update();
+});
+
+// ---------- Figure 5A: Open-Set OOD ----------
+new Chart(document.getElementById('oodChart'), {
+  type: 'bar',
+  data: {
+    labels: ['ResNet-50', 'DINOv2-S/14', 'DINOv2-B/14'],
+    datasets: [
+      { label: 'AUROC (MSP) ↑', data: [0.686, 0.822, 0.804], backgroundColor: '#0f766e', borderRadius: 5 },
+      { label: 'AUROC (Cosine) ↑', data: [0.768, 0.818, 0.829], backgroundColor: '#1d4ed8', borderRadius: 5 },
+      { label: 'False high-conf ≥0.80 ↓', data: [0.717, 0.480, 0.546], backgroundColor: '#f59e0b', borderRadius: 5 },
+      { label: 'False high-conf ≥0.90 ↓', data: [0.591, 0.363, 0.414], backgroundColor: '#be123c', borderRadius: 5 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: { y: { beginAtZero: true, max: 1.0, title: { display: true, text: 'Score / Rate (0–1)' } }, x: { grid: { display: false } } },
+    plugins: { legend: { position: 'top' } }
+  }
+});
+
+// ---------- Figure 5B: Error Severity ----------
+new Chart(document.getElementById('severityChart'), {
+  type: 'bar',
+  data: {
+    labels: ['DINOv2-S/14\n(73 total errors)', 'DINOv2-B/14\n(63 total errors)'],
+    datasets: [
+      { label: 'Same-genus (low risk)', data: [2, 0], backgroundColor: '#0f766e', borderRadius: 4 },
+      { label: 'Same-Gram, diff-genus', data: [49, 52], backgroundColor: '#f59e0b', borderRadius: 4 },
+      { label: 'CRITICAL cross-Gram (GP↔GN)', data: [22, 11], backgroundColor: '#be123c', borderRadius: 4 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, title: { display: true, text: 'Misclassified Plates (out of 950)' } } },
+    plugins: { legend: { position: 'top' } }
+  }
+});
+
+// ---------- Figure 6A: Ablations ----------
+new Chart(document.getElementById('ablationChart'), {
+  type: 'bar',
+  data: {
+    labels: ['RGB 1.30×\n(baseline)', 'Tight crop\n1.00×', 'Gray-bg\nmasked', 'Grayscale\n(no color)', 'Whole-plate\nonly', 'Fusion\nwhole+crop'],
+    datasets: [{
+      label: 'DINOv2-S/14 Plate Accuracy (%)',
+      data: [92.32, 91.68, 89.68, 86.84, 78.11, 90.00],
+      backgroundColor: ['#0f766e', '#0d9488', '#14b8a6', '#64748b', '#be123c', '#1d4ed8'],
+      borderRadius: 5,
+      ci: [[88.70, 95.31], [88.27, 94.96], [84.97, 93.85], [82.18, 90.90], [72.61, 83.30], [85.12, 93.93]],
+      ciColor: '#0f172a'
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: { y: { min: 65, max: 100, title: { display: true, text: 'Accuracy (%) with 95% CI' } }, x: { grid: { display: false } } },
+    plugins: { legend: { display: false } }
+  }
+});
+
+// ---------- Figure 6B: Min Colonies Needed (k) ----------
+new Chart(document.getElementById('minKChart'), {
+  type: 'line',
+  data: {
+    labels: ['1', '2', '3', '5', '10', '15', '20'],
+    datasets: [
+      { label: 'DINOv2-B/14', data: [68.69, 80.00, 84.21, 88.27, 91.37, 92.74, 93.37], borderColor: '#1d4ed8', backgroundColor: '#1d4ed8', tension: 0.25, pointRadius: 4 },
+      { label: 'DINOv2-S/14', data: [69.49, 80.76, 85.07, 88.76, 90.74, 91.81, 92.32], borderColor: '#0f766e', backgroundColor: '#0f766e', tension: 0.25, pointRadius: 4 },
+      { label: 'ResNet-50', data: [66.99, 75.54, 80.34, 84.13, 86.13, 86.69, 86.42], borderColor: '#64748b', backgroundColor: '#64748b', borderDash: [5, 4], tension: 0.25, pointRadius: 4 }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    scales: {
+      x: { title: { display: true, text: 'Colonies Sampled per Plate (k)' }, grid: { display: false } },
+      y: { min: 62, max: 96, title: { display: true, text: 'Plate Accuracy (%) — 5 seeds' } }
+    },
+    plugins: { legend: { position: 'top' } }
+  }
+});
+
+// ---------- Figure 7: Per-Species Recall ----------
+const spRows = [
+  { code: 'aba', med: 'MacConkey', dino: 86, rn: 82 },
+  { code: 'bce', med: 'Blood', dino: 74, rn: 56 },
+  { code: 'bcp', med: 'MacConkey', dino: 94, rn: 82 },
+  { code: 'cst', med: 'Blood', dino: 82, rn: 84 },
+  { code: 'eca', med: 'Blood', dino: 100, rn: 100 },
+  { code: 'eco', med: 'Blood', dino: 90, rn: 98 },
+  { code: 'efa', med: 'Blood', dino: 100, rn: 94 },
+  { code: 'enc', med: 'MacConkey', dino: 92, rn: 66 },
+  { code: 'kpn', med: 'MacConkey', dino: 92, rn: 78 },
+  { code: 'mmo', med: 'MacConkey', dino: 98, rn: 90 },
+  { code: 'ppu', med: 'Blood', dino: 96, rn: 90 },
+  { code: 'sag', med: 'Blood', dino: 100, rn: 98 },
+  { code: 'sau', med: 'Blood', dino: 94, rn: 88 },
+  { code: 'sep', med: 'Blood', dino: 88, rn: 88 },
+  { code: 'ses', med: 'MacConkey', dino: 100, rn: 100 },
+  { code: 'sma', med: 'MacConkey', dino: 78, rn: 78 },
+  { code: 'spn', med: 'Blood', dino: 94, rn: 72 },
+  { code: 'spy', med: 'Blood', dino: 98, rn: 98 },
+  { code: 'stm', med: 'MacConkey', dino: 98, rn: 100 }
+];
+
+function sortSpecies(by) {
+  const copy = [...spRows];
+  if (by === 'dino') copy.sort((a, b) => b.dino - a.dino || (b.dino - b.rn) - (a.dino - a.rn));
+  else if (by === 'delta') copy.sort((a, b) => (b.dino - b.rn) - (a.dino - a.rn));
+  else copy.sort((a, b) => a.med.localeCompare(b.med) || b.dino - a.dino);
+  return copy;
+}
+
+const initSp = sortSpecies('dino');
+const speciesChart = new Chart(document.getElementById('speciesChart'), {
+  type: 'bar',
+  data: {
+    labels: initSp.map(r => `${r.code} (${r.med === 'Blood' ? 'BA' : 'MAC'})`),
+    datasets: [
+      { label: 'DINOv2-S/14 (%)', data: initSp.map(r => r.dino), backgroundColor: initSp.map(r => r.med === 'Blood' ? '#be123c' : '#0f766e'), borderRadius: 4 },
+      { label: 'ResNet-50 (%)', data: initSp.map(r => r.rn), backgroundColor: '#cbd5e1', borderRadius: 4 }
+    ]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true, maintainAspectRatio: false,
+    scales: {
+      x: { min: 40, max: 103, title: { display: true, text: 'Plate-Level Recall (%) — n = 50 plates/species (BA = Blood, MAC = MacConkey)' } },
+      y: { grid: { display: false } }
+    },
+    plugins: { legend: { position: 'top' } }
+  }
+});
+
+document.querySelectorAll('#spSortToggle button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#spSortToggle button').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const sorted = sortSpecies(btn.dataset.sort);
+    speciesChart.data.labels = sorted.map(r => `${r.code} (${r.med === 'Blood' ? 'BA' : 'MAC'})`);
+    speciesChart.data.datasets[0].data = sorted.map(r => r.dino);
+    speciesChart.data.datasets[0].backgroundColor = sorted.map(r => r.med === 'Blood' ? '#be123c' : '#0f766e');
+    speciesChart.data.datasets[1].data = sorted.map(r => r.rn);
+    speciesChart.update();
+  });
+});
+
+// ---------- Sortable Summary Table ----------
+const table = document.getElementById('summaryTable');
+let sortState = { col: -1, asc: false };
+table.querySelectorAll('th.sortable').forEach(th => {
+  th.addEventListener('click', () => {
+    const col = parseInt(th.dataset.col, 10);
+    const asc = sortState.col === col ? !sortState.asc : false;
+    sortState = { col, asc };
+    const tbody = table.querySelector('tbody');
+    const rows = Array.from(tbody.querySelectorAll('tr'));
+    rows.sort((a, b) => {
+      const av = a.children[col].innerText.trim();
+      const bv = b.children[col].innerText.trim();
+      const an = parseFloat(av);
+      const bn = parseFloat(bv);
+      if (!isNaN(an) && !isNaN(bn)) return asc ? an - bn : bn - an;
+      if (av === '—') return 1;
+      if (bv === '—') return -1;
+      return asc ? av.localeCompare(bv) : bv.localeCompare(av);
+    });
+    rows.forEach(r => tbody.appendChild(r));
+  });
+});
+</script>
+</body>
+</html>
