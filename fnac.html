@@ -1,0 +1,1391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Breast FNAC Foundation Model Benchmark — Preliminary Results (Zenodo 20763900)</title>
+<meta name="description" content="Preliminary results from a multicentre Indian breast FNAC benchmark of 8 frozen foundation models across 7,365 C2–C5 cytology patches (302 patients, 13 centers). Gate G4 blinded pathologist review pending." />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-alt: #f1f5f9;
+    --ink: #0f172a;
+    --ink-soft: #334155;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --teal: #0f766e;
+    --teal-soft: #ccfbf1;
+    --teal-bg: #f0fdfa;
+    --blue: #1d4ed8;
+    --blue-bg: #eff6ff;
+    --indigo: #4338ca;
+    --amber: #b45309;
+    --amber-bg: #fffbeb;
+    --amber-border: #fde68a;
+    --crimson: #be123c;
+    --crimson-bg: #fff1f2;
+    --crimson-border: #fecdd3;
+    --slate-dark: #1e293b;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.04);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.6;
+    font-size: 15px;
+  }
+  /* Banner */
+  .prelim-banner {
+    background: #78350f;
+    color: #fef3c7;
+    font-size: 12.5px;
+    padding: 8px 16px;
+    text-align: center;
+    letter-spacing: 0.02em;
+    font-weight: 500;
+  }
+  .prelim-banner strong { color: #fde68a; }
+  /* Sticky Nav */
+  .topnav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topnav-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    overflow-x: auto;
+  }
+  .brand {
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--teal);
+    white-space: nowrap;
+    letter-spacing: -0.01em;
+  }
+  .nav-links {
+    display: flex;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  .nav-links a {
+    text-decoration: none;
+    color: var(--ink-soft);
+    font-size: 12.5px;
+    font-weight: 500;
+    padding: 5px 10px;
+    border-radius: 6px;
+    white-space: nowrap;
+    transition: background 0.15s, color 0.15s;
+  }
+  .nav-links a:hover {
+    background: var(--teal-bg);
+    color: var(--teal);
+  }
+  /* Hero */
+  .hero {
+    background: linear-gradient(135deg, #0f172a 0%, #134e4a 100%);
+    color: #f8fafc;
+    padding: 46px 20px 38px;
+  }
+  .hero-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .hero-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    letter-spacing: 0.02em;
+  }
+  .badge-teal { background: rgba(45, 212, 191, 0.2); color: #99f6e4; border: 1px solid rgba(45, 212, 191, 0.35); }
+  .badge-amber { background: rgba(251, 191, 36, 0.2); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.35); }
+  .badge-slate { background: rgba(255, 255, 255, 0.12); color: #e2e8f0; border: 1px solid rgba(255, 255, 255, 0.2); }
+  .hero h1 {
+    margin: 0 0 12px;
+    font-size: clamp(24px, 3.6vw, 38px);
+    line-height: 1.18;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    max-width: 960px;
+  }
+  .hero-sub {
+    margin: 0 0 22px;
+    font-size: 15.5px;
+    color: #cbd5e1;
+    max-width: 840px;
+  }
+  .hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    font-size: 12.5px;
+    color: #94a3b8;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    padding-top: 14px;
+  }
+  .hero-meta strong { color: #e2e8f0; }
+  /* Container */
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 28px 20px 60px;
+  }
+  section {
+    margin-bottom: 40px;
+    scroll-margin-top: 64px;
+  }
+  .section-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--teal);
+    margin-bottom: 4px;
+  }
+  h2 {
+    margin: 0 0 8px;
+    font-size: 24px;
+    font-weight: 750;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+  .section-lead {
+    margin: 0 0 20px;
+    color: var(--ink-soft);
+    max-width: 860px;
+    font-size: 14.5px;
+  }
+  /* KPI Strip */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 14px;
+    margin-top: -26px;
+    margin-bottom: 34px;
+    position: relative;
+    z-index: 10;
+  }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+  }
+  .kpi-card .kpi-num {
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--ink);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+  .kpi-card.teal .kpi-num { color: var(--teal); }
+  .kpi-card.crimson .kpi-num { color: var(--crimson); }
+  .kpi-card.amber .kpi-num { color: var(--amber); }
+  .kpi-card .kpi-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-top: 6px;
+  }
+  .kpi-card .kpi-note {
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin-top: 4px;
+  }
+  /* Cards & Grid */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    box-shadow: var(--shadow);
+  }
+  .card h3 {
+    margin: 0 0 6px;
+    font-size: 16.5px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .card-sub {
+    margin: 0 0 14px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+  @media (max-width: 900px) {
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+  /* Callouts */
+  .callout {
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 13.5px;
+    margin: 14px 0;
+    border: 1px solid var(--border);
+  }
+  .callout-amber { background: var(--amber-bg); border-color: var(--amber-border); color: #78350f; }
+  .callout-teal { background: var(--teal-bg); border-color: #99f6e4; color: #134e4a; }
+  .callout-crimson { background: var(--crimson-bg); border-color: var(--crimson-border); color: #881337; }
+  .callout strong { font-weight: 700; }
+  /* Charts */
+  .chart-wrap {
+    position: relative;
+    width: 100%;
+    height: 320px;
+  }
+  .chart-wrap.tall { height: 370px; }
+  .chart-wrap.short { height: 260px; }
+  /* Controls */
+  .pill-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .pill-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    color: var(--ink-soft);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .pill-btn.active, .pill-btn:hover {
+    background: var(--teal);
+    color: #fff;
+    border-color: var(--teal);
+  }
+  /* Tables */
+  .table-scroll {
+    overflow-x: auto;
+    margin-top: 8px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  th, td {
+    padding: 9px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  th {
+    background: var(--surface-alt);
+    color: var(--ink-soft);
+    font-weight: 700;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    user-select: none;
+  }
+  th:hover { background: #e2e8f0; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr:hover td { background: #f8fafc; }
+  .model-tag {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 4px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+  .tag-histo { background: #dbeafe; color: #1e40af; }
+  .tag-cyto { background: #fce7f3; color: #9d174d; }
+  .tag-vlm { background: #ccfbf1; color: #115e59; }
+  .tag-gen { background: #e2e8f0; color: #334155; }
+  /* Heatmap */
+  .hm-cell {
+    text-align: center !important;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    border-radius: 4px;
+    font-size: 12.5px;
+  }
+  /* Themes Accordion */
+  details.theme-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 0;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  details.theme-card summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 15px 18px;
+    font-weight: 700;
+    font-size: 14.8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--ink);
+  }
+  details.theme-card summary::-webkit-details-marker { display: none; }
+  details.theme-card[open] summary {
+    border-bottom: 1px solid var(--border);
+    background: var(--teal-bg);
+    color: #134e4a;
+  }
+  .theme-num {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 800;
+    background: var(--teal);
+    color: #fff;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-right: 8px;
+    flex-shrink: 0;
+  }
+  .theme-body {
+    padding: 16px 20px;
+    font-size: 13.8px;
+    color: var(--ink-soft);
+  }
+  .theme-body ul { margin: 8px 0 0; padding-left: 18px; }
+  .theme-body li { margin-bottom: 6px; }
+  /* Pearl Cards */
+  .pearl-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--teal);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+  }
+  .pearl-card.warn { border-top-color: var(--amber); }
+  .pearl-card.danger { border-top-color: var(--crimson); }
+  .pearl-card h4 { margin: 0 0 6px; font-size: 14.5px; color: var(--ink); }
+  .pearl-card p { margin: 0; font-size: 13px; color: var(--ink-soft); }
+  /* Pipeline SVG container */
+  .svg-wrap {
+    overflow-x: auto;
+    padding: 6px 0;
+  }
+  /* References */
+  ol.refs {
+    font-size: 12.6px;
+    color: var(--ink-soft);
+    padding-left: 22px;
+    margin: 0;
+  }
+  ol.refs li { margin-bottom: 6px; }
+  ol.refs a { color: var(--teal); text-decoration: none; }
+  ol.refs a:hover { text-decoration: underline; }
+  /* Footer */
+  footer {
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    padding: 22px 20px;
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .cite-badge {
+    font-size: 11.5px;
+    color: var(--muted);
+    font-style: italic;
+    margin-top: 8px;
+  }
+  /* Tabs for tables */
+  .badge-status {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 700;
+  }
+  .status-done { background: #dcfce7; color: #166534; }
+  .status-pending { background: #fef3c7; color: #92400e; }
+  .status-expl { background: #e0e7ff; color: #3730a3; }
+</style>
+</head>
+<body>
+
+<div class="prelim-banner">
+  <strong>PRELIMINARY RESEARCH DISSEMINATION:</strong> Phase 4 (Gate G3) computational evaluation complete across all 8 frozen foundation models. <strong>Blinded pathologist review (Gate G4, n=200) is pending.</strong> Not intended for autonomous clinical diagnosis.
+</div>
+
+<nav class="topnav">
+  <div class="topnav-inner">
+    <div class="brand">FNAC-FM Benchmark</div>
+    <div class="nav-links">
+      <a href="#summary">Summary</a>
+      <a href="#methods">Methods</a>
+      <a href="#primary">Primary Results</a>
+      <a href="#collapse">C3/C4 Collapse</a>
+      <a href="#binary">Binary Probes</a>
+      <a href="#loco">Multi-Centre LOCO</a>
+      <a href="#safety">Safety &amp; Referral</a>
+      <a href="#themes">Themes &amp; Literature</a>
+      <a href="#pearls">Takeaways</a>
+      <a href="#refs">References</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div class="hero-badges">
+      <span class="badge badge-teal">Zenodo 20763900 · CC-BY 4.0</span>
+      <span class="badge badge-amber">Preliminary · Gate G4 Pending</span>
+      <span class="badge badge-slate">13 Indian Tertiary Centers · 40× WSI</span>
+      <span class="badge badge-slate">For Collaborators, Residents &amp; Fellows</span>
+    </div>
+    <h1>Beyond Binary Classification: Diagnostic Performance, Generalizability &amp; Safety of Eight Foundation Models in Multicentre Breast FNAC Cytology</h1>
+    <p class="hero-sub">
+      An independent, preregistered, patient-grouped benchmark comparing histopathology, cytology, general-vision, and multimodal biomedical foundation models on <strong>7,365 annotated C2–C5 breast FNAC patches</strong> from <strong>302 patients</strong> — focusing on clinical safety, indeterminate categories, stain transfer, and human-in-the-loop referral.
+    </p>
+    <div class="hero-meta">
+      <span><strong>Date:</strong> 29 Dec 2026 (Updated 31 Dec 2026)</span>
+      <span><strong>Preregistration:</strong> Locked SHA256 <code>58c6d5f7…</code></span>
+      <span><strong>Validation:</strong> Nested 5-Fold Patient-Grouped CV (<code>seed=20261229</code>)</span>
+      <span><strong>Status:</strong> 8/8 Models Complete · 200-Patch Blinded Review Pending</span>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+
+  <!-- KPI Strip -->
+  <div class="kpi-grid" id="summary">
+    <div class="kpi-card teal">
+      <div class="kpi-num">0.4378</div>
+      <div class="kpi-title">#1 Primary PW-F1 (C2–C5)</div>
+      <div class="kpi-note"><code>UNI2-h</code> (histology FM) beat cytology FMs <code>CROWN</code> (0.3814) &amp; <code>CytoFM</code> (0.3577)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-num">0.9486</div>
+      <div class="kpi-title">Binary C2 vs C5 AUROC</div>
+      <div class="kpi-note"><code>UNI2-h</code> [0.9335–0.9622]; <code>C2+C3 vs C4+C5</code> AUROC 0.9191</div>
+    </div>
+    <div class="kpi-card amber">
+      <div class="kpi-num">0.05–0.21</div>
+      <div class="kpi-title">C3 / C4 Indeterminate F1</div>
+      <div class="kpi-note">Severe collapse across <strong>every</strong> model (C4 PW-F1: 0.047–0.096)</div>
+    </div>
+    <div class="kpi-card crimson">
+      <div class="kpi-num">−18.5%</div>
+      <div class="kpi-title">C5 Miss Reduction (Dual AI)</div>
+      <div class="kpi-note"><code>UNI2-h + MedSigLIP-448</code> at matched 17.8% referral (286 → 233; <em>p</em>=0.031–0.047)</div>
+    </div>
+    <div class="kpi-card teal">
+      <div class="kpi-num">0.9058</div>
+      <div class="kpi-title">Mean 6-Center LOCO AUROC</div>
+      <div class="kpi-note"><code>UNI2-h</code> on held-out hospitals (<code>C2+C3 vs C4+C5</code>); <code>CROWN</code> 0.7863</div>
+    </div>
+  </div>
+
+  <!-- Executive Snapshot -->
+  <section>
+    <div class="callout callout-teal">
+      <strong>Core Message for Clinical Collaborators &amp; Trainees:</strong>
+      While foundation models reliably separate clear benign (<strong>C2</strong>) from clear malignant (<strong>C5</strong>) morphology (AUROC up to <strong>0.949</strong>), performance <strong>collapses sharply on indeterminate Yokohama categories (C3/C4)</strong>, and even top models miss <strong>22–41% of C5 malignant patches</strong> at a single default threshold. Surprising to many, <strong>large tissue-pretrained histopathology models</strong> (<code>UNI2-h</code>, <code>Virchow2</code>) and a <strong>448-px medical VLM</strong> (<code>MedSigLIP-448</code>) outperformed dedicated cytology foundation models (<code>CROWN</code>, <code>CytoFM</code>) on this independent Indian multicentre cohort. Safe deployment therefore demands <em>calibrated uncertainty, cross-family disagreement referral, and blinded expert error auditing</em>—never autonomous reporting.
+    </div>
+  </section>
+
+  <!-- Section: Study Design & Cohort Audit -->
+  <section id="methods">
+    <div class="section-label">Section 1 · Study Design &amp; Leakage Safeguards</div>
+    <h2>Cohort, Audit &amp; Preregistered Pipeline</h2>
+    <p class="section-lead">
+      Data were sourced from <strong>Zenodo 20763900</strong> (open access, CC-BY 4.0, prospectively collected across Indian tertiary centers May 2023–March 2026, Hamamatsu 40× WSI at 0.25 µm/px). Every image passed Phase 0 integrity auditing (<code>RGBA → RGB</code> conversion, Zip-Slip guards, exact SHA256 &amp; dHash-64 deduplication) before feature extraction.
+    </p>
+
+    <div class="card" style="margin-bottom:18px;">
+      <h3>End-to-End Evaluation Architecture</h3>
+      <p class="card-sub">Frozen encoders evaluated under strict patient-grouped nested 5-fold cross-validation — zero fine-tuning, zero cross-patient patch leakage.</p>
+      <div class="svg-wrap">
+        <svg viewBox="0 0 1100 185" width="100%" style="min-width:760px;height:auto;" role="img" aria-label="Study pipeline diagram">
+          <defs>
+            <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0,0 L8,4 L0,8 Z" fill="#64748b"/>
+            </marker>
+          </defs>
+          <!-- Box 1 -->
+          <rect x="8" y="20" width="195" height="135" rx="10" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.8"/>
+          <text x="105" y="45" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">1. ZENODO 20763900</text>
+          <text x="105" y="68" text-anchor="middle" font-size="12" fill="#0f172a">321 Patients · 470 WSIs</text>
+          <text x="105" y="86" text-anchor="middle" font-size="11" fill="#334155">190 PAP · 280 MGG</text>
+          <text x="105" y="104" text-anchor="middle" font-size="11" fill="#334155">13 Indian Centers · 40×</text>
+          <text x="105" y="122" text-anchor="middle" font-size="10.5" fill="#64748b">7,398 RGBA PNGs audited</text>
+          <text x="105" y="138" text-anchor="middle" font-size="10" fill="#b45309">0 broken · 0 exact dupes</text>
+
+          <line x1="203" y1="88" x2="228" y2="88" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+          <!-- Box 2 -->
+          <rect x="233" y="20" width="195" height="135" rx="10" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.8"/>
+          <text x="330" y="45" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">2. PRIMARY COHORT</text>
+          <text x="330" y="68" text-anchor="middle" font-size="12" fill="#0f172a">7,365 C2–C5 Patches</text>
+          <text x="330" y="86" text-anchor="middle" font-size="11" fill="#334155">302 Patients (excl. C1=33)</text>
+          <text x="330" y="104" text-anchor="middle" font-size="11" fill="#334155">C2=3,706 · C3=478</text>
+          <text x="330" y="120" text-anchor="middle" font-size="11" fill="#334155">C4=402 · C5=2,779</text>
+          <text x="330" y="138" text-anchor="middle" font-size="10" fill="#64748b">78 paired PAP+MGG pts</text>
+
+          <line x1="428" y1="88" x2="453" y2="88" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+          <!-- Box 3 -->
+          <rect x="458" y="20" width="205" height="135" rx="10" fill="#f8fafc" stroke="#334155" stroke-width="1.8"/>
+          <text x="560" y="45" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">3. 8 FROZEN ENCODERS</text>
+          <text x="560" y="68" text-anchor="middle" font-size="11" fill="#0f172a">Histo: UNI2-h, Virchow2, Phikon-v2</text>
+          <text x="560" y="86" text-anchor="middle" font-size="11" fill="#0f172a">Cyto: CROWN, CytoFM</text>
+          <text x="560" y="104" text-anchor="middle" font-size="11" fill="#0f172a">VLM: MedSigLIP-448, EmbGemma</text>
+          <text x="560" y="122" text-anchor="middle" font-size="11" fill="#0f172a">Control: DINOv2-large</text>
+          <text x="560" y="138" text-anchor="middle" font-size="10" fill="#64748b">240/240 chunks · 59,184 emb.</text>
+
+          <line x1="663" y1="88" x2="688" y2="88" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+          <!-- Box 4 -->
+          <rect x="693" y="20" width="195" height="135" rx="10" fill="#eef2ff" stroke="#4338ca" stroke-width="1.8"/>
+          <text x="790" y="45" text-anchor="middle" font-size="12" font-weight="700" fill="#4338ca">4. NESTED 5-FOLD CV</text>
+          <text x="790" y="68" text-anchor="middle" font-size="11.5" fill="#0f172a">Patient-Grouped Splits</text>
+          <text x="790" y="86" text-anchor="middle" font-size="11" fill="#334155">StandardScaler + L2 LogReg</text>
+          <text x="790" y="104" text-anchor="middle" font-size="11" fill="#334155">2,000 Cluster Bootstraps</text>
+          <text x="790" y="122" text-anchor="middle" font-size="10.5" fill="#166534">Perm check: 0.251 (chance ✓)</text>
+          <text x="790" y="138" text-anchor="middle" font-size="10" fill="#64748b">Binary Probes · LOCO · DCA</text>
+
+          <line x1="888" y1="88" x2="913" y2="88" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)"/>
+
+          <!-- Box 5 -->
+          <rect x="918" y="20" width="174" height="135" rx="10" fill="#fffbeb" stroke="#b45309" stroke-width="1.8" stroke-dasharray="5,3"/>
+          <text x="1005" y="45" text-anchor="middle" font-size="12" font-weight="700" fill="#b45309">5. GATE G4 (PENDING)</text>
+          <text x="1005" y="68" text-anchor="middle" font-size="11.5" fill="#78350f">Blinded Expert Review</text>
+          <text x="1005" y="86" text-anchor="middle" font-size="11" fill="#78350f">200 RGB Patches (8 Forms)</text>
+          <text x="1005" y="104" text-anchor="middle" font-size="10.5" fill="#92400e">80 probability + 120 enriched</text>
+          <text x="1005" y="122" text-anchor="middle" font-size="10.5" fill="#92400e">11-field morphology schema</text>
+          <text x="1005" y="138" text-anchor="middle" font-size="10" font-weight="700" fill="#b45309">Status: Awaiting Readers</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="card">
+        <h3>Data Reconciliation</h3>
+        <p class="card-sub" style="margin-bottom:8px;">7,393 metadata CSVs vs 7,398 PNGs</p>
+        <p style="font-size:13px;margin:0;color:var(--ink-soft);">
+          Exactly one slide — <code>11B2235241P</code> (PAP stain) — accounted for 100% of the difference (0 rows in <code>slide_metadata.csv</code>, 4 C4 + 1 C5 PNGs in <code>patches.zip</code>). Every other slide matched to the exact patch. Median patch size is <strong>741×603 px</strong> (p90: 1,674×1,231 px).
+        </p>
+      </div>
+      <div class="card">
+        <h3>Why Patient-Grouped Splits?</h3>
+        <p class="card-sub" style="margin-bottom:8px;">Preventing hidden leakage</p>
+        <p style="font-size:13px;margin:0;color:var(--ink-soft);">
+          <strong>123 / 321 patients</strong> contain patches from <em>multiple</em> Yokohama categories. Naive patch-level random splits place sibling patches from the same smear in both train and test, inflating accuracy. Our label-permutation check returned <strong>0.251</strong> (exact chance for 4 classes).
+        </p>
+      </div>
+      <div class="card">
+        <h3>Primary Metric &amp; Protocol</h3>
+        <p class="card-sub" style="margin-bottom:8px;">Balanced patient representation</p>
+        <p style="font-size:13px;margin:0;color:var(--ink-soft);">
+          <strong>C2–C5 patient-equally-weighted macro-F1 (PW-F1):</strong> each eligible patch gets weight <code>w = 1 / nᵢ</code> so every patient sums to 1.0 regardless of patch count. Hyperparameters tuned strictly inside 4 inner patient-grouped folds.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section: Primary Leaderboard -->
+  <section id="primary">
+    <div class="section-label">Section 2 · Primary Endpoint (Gate G3 Complete)</div>
+    <h2>8-Model Leaderboard — Nested 5-Fold Patient-Grouped CV</h2>
+    <p class="section-lead">
+      Large histopathology foundation models (<strong>UNI2-h</strong>, <strong>Virchow2</strong>) and the higher-resolution medical VLM (<strong>MedSigLIP-448</strong>) led every overall metric, significantly outperforming both cytology-specific models (<strong>CROWN</strong>, <strong>CytoFM</strong>).
+    </p>
+
+    <div class="grid-2" style="margin-bottom:18px;">
+      <div class="card">
+        <h3>Figure 1A. Primary vs 3-Class &amp; Macro AUROC</h3>
+        <p class="card-sub">Toggle metrics or hover bars for exact values (7,365 C2–C5 patches, 302 patients).</p>
+        <div class="pill-group" id="fig1-controls">
+          <button class="pill-btn active" data-mode="all">All 3 Metrics</button>
+          <button class="pill-btn" data-mode="pwf1">Primary PW-F1</button>
+          <button class="pill-btn" data-mode="auroc">Macro AUROC</button>
+          <button class="pill-btn" data-mode="stain">Paired PAP↔MGG</button>
+        </div>
+        <div class="chart-wrap tall"><canvas id="chartPrimary"></canvas></div>
+      </div>
+
+      <div class="card">
+        <h3>Figure 1B. Descriptive Task Spectrum (<code>UNI2-h</code>)</h3>
+        <p class="card-sub">How sharply performance shifts from 4-class exact reporting to binary extremes.</p>
+        <div class="chart-wrap short"><canvas id="chartSpectrum"></canvas></div>
+        <div class="callout callout-amber" style="margin-top:14px;font-size:12.5px;">
+          <strong>Important Interpretation Caveat:</strong> These four tasks differ in targets, subsets, model fits, and chance baselines. They are <em>descriptive</em> — not a causal estimate of task difficulty. Neither binary task measures patient-level cancer diagnosis; C3 remains atypical.
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Sortable Summary Table — All 8 Foundation Models</h3>
+      <p class="card-sub">Click any column header to sort. Primary 4-class results are preregistered; binary &amp; safety columns are clearly marked secondary/exploratory in subsequent sections.</p>
+      <div class="table-scroll">
+        <table id="leaderboardTable">
+          <thead>
+            <tr>
+              <th data-col="rank">Rank</th>
+              <th data-col="model">Model &amp; Family</th>
+              <th class="num" data-col="px">Input</th>
+              <th class="num" data-col="pwf1">PW-F1 (C2–C5)</th>
+              <th class="num" data-col="f3">3-Class F1</th>
+              <th class="num" data-col="auroc">Macro AUROC</th>
+              <th class="num" data-col="c5fn">C5 FN (/2,779)</th>
+              <th class="num" data-col="c5sens">C5 Sens</th>
+              <th class="num" data-col="papmgg">PAP↔MGG (n=78)</th>
+              <th class="num" data-col="brier">4-Class Brier</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="cite-badge">
+        Selected paired patient-cluster bootstrap contrasts (2,000 resamples, PW-F1): <strong>CROWN − UNI2-h = −0.0564</strong> [−0.0753, −0.0389] (0 opposite-tail draws) · <strong>CROWN − Virchow2 = −0.0412</strong> [−0.0663, −0.0169] (<em>p</em>=0.003) · <strong>CROWN − CytoFM = +0.0237</strong> [+0.0004, +0.0464] (<em>p</em>=0.048) · <strong>UNI2-h − DINOv2-large = +0.0356</strong> [+0.0109, +0.0626] (<em>p</em>=0.002) · <strong>CROWN − DINOv2-large = −0.0208</strong> (<em>p</em>=0.113).
+      </div>
+    </div>
+  </section>
+
+  <!-- Section: C3/C4 Collapse -->
+  <section id="collapse">
+    <div class="section-label">Section 3 · Indeterminate Categories &amp; Error Anatomy</div>
+    <h2>Figure 2. Severe Collapse in Yokohama C3 &amp; C4 Across Every Model</h2>
+    <p class="section-lead">
+      In real-world clinical cytopathology, <strong>C3 (atypical)</strong> and <strong>C4 (suspicious)</strong> drive repeat biopsy and surgical decisions. Every tested foundation model achieved moderate F1 on clear benign (<strong>C2</strong>) and malignant (<strong>C5</strong>) patches—yet collapsed on C3 and C4.
+    </p>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Per-Class Patient-Weighted F1 (C2, C3, C4, C5)</h3>
+        <p class="card-sub">Notice the uniform valley across C3 (0.107–0.212) and C4 (0.047–0.096).</p>
+        <div class="chart-wrap tall"><canvas id="chartPerClass"></canvas></div>
+      </div>
+      <div class="card">
+        <h3>Critical Misclassifications (C2→C5 FP vs C5→C2 Miss)</h3>
+        <p class="card-sub">Raw patch counts where models predicted the <em>exact opposite</em> extreme category.</p>
+        <div class="chart-wrap tall"><canvas id="chartExtremes"></canvas></div>
+        <p class="cite-badge" style="margin-top:6px;">
+          Note: <code>MedSigLIP-448</code> selected <code>class_weight=None</code> in all 5 inner folds, boosting C2 (0.784), C5 (0.701), and Brier (0.408) while collapsing C3 recall (8.1%) and C4 recall (3.5%).
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section: Dedicated Binary Probes -->
+  <section id="binary">
+    <div class="section-label">Section 4 · Secondary / Post-Hoc Analysis</div>
+    <h2>Figure 3. Dedicated Binary Probes (with 95% Patient-Cluster CIs)</h2>
+    <p class="section-lead">
+      To test whether model rankings hold outside the sparse 4-class indeterminate task, separate binary L2 logistic-regression probes were trained inside locked patient-grouped folds (inner selection by pooled AUROC).
+    </p>
+    <div class="grid-2">
+      <div class="card">
+        <h3>Task A: C2 (Benign) vs C5 (Malignant)</h3>
+        <p class="card-sub">Restricted subset: 6,485 patches · 284 patients. Pooled AUROC &amp; 95% CI.</p>
+        <div class="chart-wrap"><canvas id="chartBinA"></canvas></div>
+        <div class="cite-badge">
+          <code>UNI2-h − CROWN = +0.0637</code> [0.0448, 0.0837] · <code>UNI2-h − Virchow2 = +0.0035</code> [−0.0068, 0.0150] (<em>p</em>=0.529, not proof of equivalence).
+        </div>
+      </div>
+      <div class="card">
+        <h3>Task B: C2+C3 vs C4+C5 (Morphology Risk Tier)</h3>
+        <p class="card-sub">Full cohort: 7,365 patches · 302 patients. Pooled AUROC &amp; 95% CI.</p>
+        <div class="chart-wrap"><canvas id="chartBinB"></canvas></div>
+        <div class="cite-badge">
+          <code>UNI2-h − Virchow2 = +0.0163</code> [0.0033, 0.0302] (<em>p</em>=0.010) · <code>UNI2-h − MedSigLIP-448 = +0.0277</code> [0.0136, 0.0430] · <code>UNI2-h − CROWN = +0.0720</code> [0.0517, 0.0927].
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section: True Binary LOCO & Stain Transfer -->
+  <section id="loco">
+    <div class="section-label">Section 5 · Multi-Centre &amp; Cross-Stain Generalization</div>
+    <h2>Figure 4. True Binary Leave-One-Centre-Out (LOCO) Refit</h2>
+    <p class="section-lead">
+      Each of the <strong>6 largest Indian hospitals</strong> was completely held out during both scaling and classifier fitting (<code>C2+C3 vs C4+C5</code>). Color intensity reflects AUROC on unseen institutions (green ≥ 0.90, amber ~0.80, rose &lt; 0.75).
+    </p>
+    <div class="card" style="margin-bottom:18px;">
+      <h3>Unseen-Hospital AUROC Matrix (8 Models × 6 Indian Centers)</h3>
+      <p class="card-sub"><code>UNI2-h</code> ranked #1 overall (0.9058) and led 4/6 hospitals; <code>MedSigLIP-448</code> led RIMS Imphal (0.858); <code>DINOv2-large</code> spiked on Mandya IMS (0.972, n=10 pts, 459/463 pos — interpret cautiously).</p>
+      <div class="table-scroll">
+        <table id="locoHeatmap">
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th style="text-align:center;">Mean LOCO</th>
+              <th style="text-align:center;">RIMS Imphal<br><small>(51 pts)</small></th>
+              <th style="text-align:center;">RIMS Ranchi<br><small>(41 pts)</small></th>
+              <th style="text-align:center;">PGIMS Rohtak<br><small>(65 pts)</small></th>
+              <th style="text-align:center;">GIMS Noida<br><small>(35 pts)</small></th>
+              <th style="text-align:center;">GMCH Chand.<br><small>(28 pts)</small></th>
+              <th style="text-align:center;">Mandya IMS*<br><small>(10 pts)</small></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="cite-badge">
+        *Mandya IMS contains 459 positive / 4 negative patches (n=10 patients), yielding high variance in single-center AUROC estimates.
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Disjoint-Patient Stain Transfer (PAP ↔ MGG) — Primary 4-Class PW-F1</h3>
+      <p class="card-sub">Paired-stain patients excluded from cross-stain training (PAP→MGG: 81 train pts → 143 test pts). Substantial drop vs mixed-stain CV highlights domain shift between alcohol-fixed PAP and air-dried MGG smears.</p>
+      <div class="chart-wrap short"><canvas id="chartStain"></canvas></div>
+    </div>
+  </section>
+
+  <!-- Section: Clinical Safety, Selective Referral, Calibration & DCA -->
+  <section id="safety">
+    <div class="section-label">Section 6 · Exploratory Clinical-AI Safety Analysis</div>
+    <h2>Selective Referral, Calibration, DCA &amp; Sensitivity-Matched Pooling</h2>
+    <p class="section-lead">
+      Computed from saved 4-class OOF probabilities (<code>p_high = p_C4 + p_C5</code>). These exploratory analyses illustrate <em>why AUROC alone hides deployment risk</em> and how cross-family disagreement reduces residual missed cancers at a fixed review budget.
+    </p>
+
+    <div class="grid-2" style="margin-bottom:18px;">
+      <div class="card">
+        <h3>Figure 5A. Gray-Zone Selective Referral Trade-Off</h3>
+        <p class="card-sub">Patches referred (%) vs false omission proportion (% C4/C5 among auto-cleared patches). Lower-left is better.</p>
+        <div class="chart-wrap"><canvas id="chartReferral"></canvas></div>
+        <p class="cite-badge">
+          <code>UNI2-h</code> needs <strong>75.2% referral</strong> ([0.05, 0.95]) to lower auto-low false omission to <strong>3.59%</strong> (28 C5 misses). <code>Virchow2</code> stays at <strong>12.08%</strong> (230 C5 misses) even at 40.4% referral due to severe overconfidence.
+        </p>
+      </div>
+      <div class="card">
+        <h3>Figure 5B. Matched 17.8% Referral Budget (n = 1,313 / 7,365)</h3>
+        <p class="card-sub">Residual <code>C5</code> malignant patches left in the auto-low bin at the <em>exact same</em> review count.</p>
+        <div class="chart-wrap"><canvas id="chartMatched"></canvas></div>
+        <p class="cite-badge">
+          Pairing <code>UNI2-h + MedSigLIP-448</code> cuts C5 misses by <strong>−53 patches (−18.5%)</strong> vs <code>UNI2-h</code> alone: avg ensemble CI [−116, −1], <em>p</em>=0.047; disagreement rule CI [−107, −3], <em>p</em>=0.031 (2,000 patient-cluster bootstraps).
+        </p>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Figure 6A. Decision Curve Analysis (C4+C5, Prev 43.2%)</h3>
+        <p class="card-sub">Net benefit across threshold probabilities <code>p_t ∈ [0.05, 0.50]</code> vs Treat-All strategy.</p>
+        <div class="chart-wrap"><canvas id="chartDCA"></canvas></div>
+        <p class="cite-badge">
+          <code>UNI2-h</code> calibration is near-ideal (<strong>Brier 0.1256 · ECE 0.0213 · Intercept +0.003 · Slope 0.982</strong>). <code>MedSigLIP-448</code> (Slope 0.588), <code>CROWN</code> (Slope 0.667), and <code>Virchow2</code> (ECE 0.0917, diverged slope) are overconfident.
+        </p>
+      </div>
+      <div class="card">
+        <h3>Figure 6B. Specificity at Fixed 95% Sensitivity (Mean vs Top-3)</h3>
+        <p class="card-sub">Refuting the threshold illusion: <code>top3_mean</code> did not beat <code>mean</code> AUROC (<em>p</em>=0.194–0.999).</p>
+        <div class="chart-wrap"><canvas id="chartSensMatched"></canvas></div>
+        <p class="cite-badge">
+          At 95% sensitivity across <strong>301 patients</strong>, <code>MedSigLIP-448</code> (<code>mean</code> pooling) achieved the <strong>highest specificity overall (77.8%)</strong>, beating <code>UNI2-h</code> (62.4% mean / 64.5% top-3). Slide/patient results reflect manually annotated ROIs, not whole-slide screening.
+        </p>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px;">
+      <h3>Prevalence Stress-Test — Why Tertiary PPV Does Not Generalize to Screening</h3>
+      <p class="card-sub">Conditional patch-prevalence scenarios using <code>UNI2-h</code> at <code>thr = 0.20</code> (Sens 93.0%, Spec 59.7% — assumes stable operating characteristics).</p>
+      <div class="grid-3" style="margin-top:10px;">
+        <div class="callout" style="margin:0;background:#f8fafc;">
+          <div style="font-size:12px;font-weight:700;color:var(--muted);">10% PREVALENCE (LOW-RISK)</div>
+          <div style="font-size:20px;font-weight:800;color:var(--ink);margin:4px 0;">PPV 20.4% · NPV 98.7%</div>
+          <div style="font-size:12px;color:var(--ink-soft);">Nearly 4 in 5 flagged patches are false positives.</div>
+        </div>
+        <div class="callout" style="margin:0;background:#f8fafc;">
+          <div style="font-size:12px;font-weight:700;color:var(--muted);">20% PREVALENCE (MODERATE)</div>
+          <div style="font-size:20px;font-weight:800;color:var(--ink);margin:4px 0;">PPV 36.6% · NPV 97.1%</div>
+          <div style="font-size:12px;color:var(--ink-soft);">Substantial referral burden still required.</div>
+        </div>
+        <div class="callout" style="margin:0;background:var(--teal-bg);border-color:#99f6e4;">
+          <div style="font-size:12px;font-weight:700;color:var(--teal);">43% PREVALENCE (THIS COHORT)</div>
+          <div style="font-size:20px;font-weight:800;color:#134e4a;margin:4px 0;">PPV 63.5–63.7% · NPV 91.8–91.9%</div>
+          <div style="font-size:12px;color:#134e4a;">Tertiary referral cohort enriches high-grade lesions.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section: Themes & World-Literature Synthesis -->
+  <section id="themes">
+    <div class="section-label">Section 7 · Synthesis &amp; World Literature</div>
+    <h2>Key Research Themes (Expanded Discussion)</h2>
+    <p class="section-lead">
+      Contextualizing our preliminary findings against 18 verified references including <em>CROWN</em> (<em>Nat Cancer</em> 2026), <em>CytoFM</em> (2025), <em>UNI</em>, <em>Virchow2</em>, <em>MedGemma</em>, the <em>IAC Yokohama System</em>, <em>TRIPOD+AI</em>, and <em>CLAIM 2024</em>. Click any theme to expand.
+    </p>
+
+    <details class="theme-card" open>
+      <summary><span><span class="theme-num">1</span>Histopathology FMs Outperformed Cytology-Specific Models Under Strict Patient-Grouped CV</span><span>▾</span></summary>
+      <div class="theme-body">
+        <ul>
+          <li><strong>Finding:</strong> <code>UNI2-h</code> (0.4378) and <code>Virchow2</code> (0.4226) beat both <code>CROWN</code> (0.3814) and <code>CytoFM</code> (0.3577) on primary 4-class PW-F1 and macro AUROC.</li>
+          <li><strong>Literature nuance:</strong> While <code>CROWN</code> reported &gt;95% accuracy across 48 patch evaluations (2), the original <code>CytoFM</code> paper (1) also noted weaker transfer on breast FNAC than on other cytology tasks—likely due to breast underrepresentation in pretraining.</li>
+          <li><strong>Non-causal caveat:</strong> <code>UNI2-h</code> (ViT-H/14, 681M) and <code>Virchow2</code> (632M) differ from <code>CROWN</code> (ViT-L/16) and <code>CytoFM</code> (ViT-B/16) in model size, corpus diversity, magnification, and pooling. Treat this as a <em>comparative transfer result</em>, not causal proof against cytology pretraining.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="theme-card">
+      <summary><span><span class="theme-num">2</span>The Resolution × Generalist Paradox (<code>MedSigLIP-448</code> Sleeper Performance)</span><span>▾</span></summary>
+      <div class="theme-body">
+        <ul>
+          <li><strong>Finding:</strong> <code>MedSigLIP-448</code> (448×448 px) ranked <strong>#3 PW-F1 (0.4095)</strong>, <strong>#2 macro AUROC (0.7281)</strong>, lowest <strong>C5 FN (626/2,779; 77.5% patch sens)</strong>, and highest <strong>paired PAP↔MGG consistency (79.5%)</strong>. Even general-purpose <code>DINOv2-large</code> (0.4022) did not differ significantly from <code>CROWN</code> (<em>p</em>=0.113).</li>
+          <li><strong>Hypothesis for follow-up:</strong> Median patch size is 741×603 px. Resizing to 224×224 compresses chromatin, nucleoli, and nuclear membrane contours, whereas 448×448 receives <strong>4× more pixels</strong>. Native-resolution tiling ablations are planned to test this directly.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="theme-card">
+      <summary><span><span class="theme-num">3</span>Severe Collapse on Indeterminate Yokohama Categories (C3 &amp; C4)</span><span>▾</span></summary>
+      <div class="theme-body">
+        <ul>
+          <li><strong>Finding:</strong> C3 PW-F1 ranged from <strong>0.107–0.212</strong> and C4 PW-F1 from <strong>0.047–0.096</strong>. Collapsing C3+C4 into a single 3-class indeterminate tier lifted <code>UNI2-h</code> from 0.438 → 0.593.</li>
+          <li><strong>Clinical contrast:</strong> Prior single-centre binary Indian studies reported 89–98% accuracy (10, 16), masking the hard diagnostic gray zone. Per Nikas et al. (17), pooled clinical risk of malignancy differs starkly between C3 (20%) and C4 (86%), so merging them is strictly an analytical simplification—never a replacement for Yokohama reporting.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="theme-card">
+      <summary><span><span class="theme-num">4</span>Clinical Safety Risk: High C5 False Negatives &amp; Stain Discordance</span><span>▾</span></summary>
+      <div class="theme-body">
+        <ul>
+          <li><strong>Finding:</strong> At default argmax/0.5 thresholds, top 224-px FMs missed 29–30% of C5 patches; cytology FMs missed 38–41%. Paired PAP↔MGG agreement was 70.5–79.5% for histo/VLM/general encoders vs only <strong>61.5%</strong> for both <code>CROWN</code> and <code>CytoFM</code>.</li>
+          <li><strong>Implication:</strong> In routine Indian cytopathology where alcohol-fixed PAP and air-dried MGG smears are read side-by-side, substantial stain discordance precludes autonomous deployment.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="theme-card">
+      <summary><span><span class="theme-num">5</span>Why Rigorous Patient-Grouped Audits &amp; Reporting Standards Matter</span><span>▾</span></summary>
+      <div class="theme-body">
+        <ul>
+          <li>Aligned with <strong>TRIPOD+AI</strong> (13) and <strong>CLAIM 2024</strong> (14): explicit patient-level grouping, near-chance label-permutation control (0.251), handling of indeterminate categories, multi-centre LOCO refits, and planned blinded error auditing.</li>
+          <li>Note: Pretraining data overlap between public foundation models and Zenodo 20763900 cannot be audited from model cards alone.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="theme-card">
+      <summary><span><span class="theme-num">6</span>Next Milestone — Gate G4 Blinded Pathologist Review (200 Patches, Ready)</span><span>▾</span></summary>
+      <div class="theme-body">
+        <ul>
+          <li><strong>Status:</strong> All 8 de-identified Google Forms (25 cases/form = 200 cases, 11-field expanded morphology schema, 2,616 total items) are built and staged with stripped RGB PNGs.</li>
+          <li><strong>Sampling design:</strong> 80 probability-sampled patches (unbiased estimates) + 120 enriched error cases (30 C5 FN, 30 C2 FP, 30 <code>CROWN</code> vs <code>Virchow2</code> disagreements, 30 C3/C4). Strata will be analyzed separately to avoid inflating prevalence estimates.</li>
+          <li><strong>Morphological probes:</strong> Nuclear pleomorphism, N:C ratio, hyperchromasia, nucleoli, cohesion, bare nuclei (myoepithelial mimicry per Sanyal et al. [16]), cellularity, and stain/preparation artifacts.</li>
+        </ul>
+      </div>
+    </details>
+  </section>
+
+  <!-- Section: Clinical & Methodological Takeaways for Residents & Fellows -->
+  <section id="pearls">
+    <div class="section-label">Section 8 · Teaching &amp; Collaboration</div>
+    <h2>Takeaways for Residents, Fellows &amp; Collaborators</h2>
+    <p class="section-lead">Six high-yield lessons when reading, appraising, or designing medical-AI cytology studies.</p>
+    <div class="grid-3">
+      <div class="pearl-card">
+        <h4>1. Beware Binary-Only Benchmarks</h4>
+        <p>A 95% AUROC on benign-vs-malignant patches can hide <strong>&lt;10% F1 on suspicious (C4)</strong> smears. Always ask how AI handles the diagnostic gray zone (C3/C4).</p>
+      </div>
+      <div class="pearl-card warn">
+        <h4>2. Check Calibration, Not Just AUROC</h4>
+        <p><code>Virchow2</code> had strong ranking (0.903 binary AUROC) yet severe overconfidence (ECE 0.0917), failing to filter false negatives safely under gray-zone abstention.</p>
+      </div>
+      <div class="pearl-card danger">
+        <h4>3. Patch Misses ≠ Patient Cancers</h4>
+        <p>A single missed C5 patch is <em>not</em> the same as a missed patient diagnosis—but high patch false-negative rates (22–41%) mean patch classifiers cannot run autonomously.</p>
+      </div>
+      <div class="pearl-card">
+        <h4>4. Compare Pooling at Fixed Sensitivity</h4>
+        <p><code>top3_mean</code> looks more sensitive at 0.5 only because of a threshold shift. At fixed 95% sensitivity, simple <code>mean</code> pooling actually beat or matched <code>top3_mean</code>.</p>
+      </div>
+      <div class="pearl-card warn">
+        <h4>5. Match the Review Budget</h4>
+        <p>Claiming a dual-AI rule "reduces misses" means nothing unless compared against a single model at the <strong>exact same workload</strong> (here, 17.8% = 1,313 patches referred).</p>
+      </div>
+      <div class="pearl-card">
+        <h4>6. Help Complete Gate G4</h4>
+        <p>Collaborating pathologists/cytopathologists interested in scoring 1–2 blinded batches (25 de-identified images each) can reach out to join the Gate G4 morphological audit.</p>
+      </div>
+    </div>
+
+    <div class="callout callout-crimson" style="margin-top:18px;">
+      <strong>Methodological Guardrails &amp; Protocol Deviations (Transparency Log):</strong>
+      (1) Actual inner regularization grid used 6 C values rather than the 17 originally drafted in preregistration; (2) <code>CROWN</code> and <code>EmbeddingGemma-Biomed</code> were added after initial lock; (3) Empirical 2,000-draw bootstraps cannot justify literal <em>p</em>=0 or <em>p</em>&lt;0.0001 — zero opposite-tail draws are reported as below finite bootstrap resolution alongside paired 95% CIs; (4) All evaluations apply strictly to <strong>manually selected, annotated ROIs</strong>, not whole-slide screening or autonomous patient diagnosis.
+    </div>
+  </section>
+
+  <!-- References -->
+  <section id="refs">
+    <div class="section-label">Section 9 · Citations</div>
+    <h2>References (Vancouver Style)</h2>
+    <div class="card">
+      <ol class="refs">
+        <li>Ivezić V, Radhachandran A, Redekop E, Athreya S, Lee D, Sant V, et al. CytoFM: The first cytology foundation model. <em>arXiv</em> [Preprint]. 2025. arXiv:2504.13402.</li>
+        <li>Zheng X, Zheng K, Wang J, Zhang X, Li K, Zhao Z, et al. A universal visual foundation model for computational cytopathology. <em>Nature Cancer</em>. 2026;7:1643–1658. doi:10.1038/s43018-026-01240-0.</li>
+        <li>Chen RJ, Ding T, Lu MY, Williamson DFK, Jaume G, Song AH, et al. Towards a general-purpose foundation model for computational pathology. <em>Nature Medicine</em>. 2024;30:850–862. doi:10.1038/s41591-024-02857-3.</li>
+        <li>Vorontsov E, Bozkurt A, Casson A, Shaikovski G, Zelechowski M, Severson K, et al. A foundation model for clinical-grade computational pathology and rare cancers detection. <em>Nature Medicine</em>. 2024;30:2924–2935. doi:10.1038/s41591-024-03141-0.</li>
+        <li>Zimmermann E, Vorontsov E, Viret J, Casson A, Zelechowski M, Shaikovski G, et al. Virchow2: Scaling self-supervised mixed magnification models in pathology. <em>arXiv</em> [Preprint]. 2024. arXiv:2408.00738.</li>
+        <li>Lu MY, Chen B, Williamson DFK, Chen RJ, Liang I, Ding T, et al. A visual-language foundation model for computational pathology. <em>Nature Medicine</em>. 2024;30:863–874. doi:10.1038/s41591-024-02856-4.</li>
+        <li>Filiot A, Jacob P, Mac Kain A, Saillard C. Phikon-v2, a large and public feature extractor for biomarker prediction. <em>arXiv</em> [Preprint]. 2024. arXiv:2409.09173.</li>
+        <li>Sumon RI, Akter S, Mozumder AQ, Ali Al-Onaizan MH, Chelloug SA, Muthanna M. Few-shot prototype adaptation of frozen pathology foundation models for cross-tissue and cross-cancer transfer. <em>Cancers (Basel)</em>. 2026;18:3624. doi:10.3390/cancers18223624.</li>
+        <li>Sellergren A, Kazemzadeh S, Jaroensri T, Kiraly A, Traverse M, et al. MedGemma technical report. <em>arXiv</em> [Preprint]. 2025. arXiv:2507.05201.</li>
+        <li>Saikia AR, Bora K, Mahanta LB, Das AK. Comparative assessment of CNN architectures for classification of breast FNAC images. <em>Tissue Cell</em>. 2019;57:8–14. doi:10.1016/j.tice.2019.02.001.</li>
+        <li>Field AS, Raymond WA, Rickard M, Arnold L, Brachtel EF, Chaiwun B, et al. The IAC Yokohama System for Reporting Breast Fine-Needle Aspiration Biopsy Cytopathology. <em>Acta Cytologica</em>. 2019;63:257–273. doi:10.1159/000499509.</li>
+        <li>Jain G, Patil A, Jain S, Pati S, Sethi A, Mathur S, et al. A multi center breast FNAC whole-slide cytology dataset for AI-assisted patch-wise classification using C1 to C5 reporting categories. <em>arXiv</em> [Preprint]. 2026. arXiv:2606.30209. (Dataset: <a href="https://doi.org/10.5281/zenodo.20763900" target="_blank" rel="noopener">doi:10.5281/zenodo.20763900</a>.)</li>
+        <li>Collins GS, Moons KGM, Dhiman P, Riley RD, Beam AL, Van Calster B, et al. TRIPOD+AI statement: updated guidance for reporting clinical prediction models. <em>BMJ</em>. 2024;385:e078378. doi:10.1136/bmj-2023-078378.</li>
+        <li>Tejani AS, Klontzas ME, Gatti AA, Mongan JT, Moy L, Park SH, et al. Checklist for Artificial Intelligence in Medical Imaging (CLAIM): 2024 Update. <em>Radiology: Artificial Intelligence</em>. 2024;6:e240300. doi:10.1148/ryai.240300.</li>
+        <li>Oquab M, Darcet T, Moutakanni T, Vo H, Szafraniec M, Khalidov V, et al. DINOv2: Learning robust visual features without supervision. <em>arXiv</em> [Preprint]. 2023. arXiv:2304.07193.</li>
+        <li>Sanyal P, Sharma A, Ganguli P, Barui S. Performance of a transfer learning module with pretrained neural network and logistic regression in detection of breast carcinoma from FNAC smears. International Conference on Cancer Research 2019 [conference report].</li>
+        <li>Nikas IP, Vey JA, Proctor T, AlRawashdeh MM, Ishak A, Ko HM, et al. The use of the IAC Yokohama System for reporting breast FNAB: a systematic review and meta-analysis. <em>Am J Clin Pathol</em>. 2023;159(2):138–145. doi:10.1093/ajcp/aqac132.</li>
+        <li>Ikeda K, Sakabe N, Ito C, Shimoyama Y, Toda K, Fukuda K, et al. Staining, magnification, and algorithmic conditions for highly accurate cell detection and cell classification by deep learning. <em>Am J Clin Pathol</em>. 2024;161(4):399–410. doi:10.1093/ajcp/aqad162.</li>
+      </ol>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <strong>Preliminary Research Dissemination · Not for Clinical Diagnosis</strong><br>
+  Breast FNAC Foundation Model Benchmark (Zenodo 20763900, CC-BY 4.0) · Gate G3 Complete · Gate G4 Blinded Pathologist Review Pending · Built for collaborators, residents, and fellows.
+</footer>
+
+<script>
+// Exact verified data from method_results.md and clinical_ai_eval/*.json
+const models = [
+  { rank:1, id:"uni2-h", name:"UNI2-h", fam:"Histology FM", tag:"tag-histo", px:"224", pwf1:0.4378, f3:0.5932, pooled:0.4499, auroc:0.7571, c5fn:824, c5sens:70.3, papf1:0.456, mggf1:0.434, papmgg:0.705, brier:0.455, c2:0.766, c3:0.201, c4:0.092, c5:0.692, c2to5:262, c5to2:251, pap2mgg:0.3187, mgg2pap:0.3376, binA:0.9486, binA_ci:[0.9335,0.9622], binB:0.9191, binB_ci:[0.8970,0.9386] },
+  { rank:2, id:"virchow2", name:"Virchow2", fam:"Histology FM", tag:"tag-histo", px:"224", pwf1:0.4226, f3:0.5827, pooled:0.4395, auroc:0.7238, c5fn:812, c5sens:70.8, papf1:0.429, mggf1:0.423, papmgg:0.744, brier:0.494, c2:0.771, c3:0.143, c4:0.096, c5:0.680, c2to5:294, c5to2:376, pap2mgg:0.3508, mgg2pap:0.2649, binA:0.9451, binA_ci:[0.9286,0.9598], binB:0.9028, binB_ci:[0.8783,0.9248] },
+  { rank:3, id:"medsiglip-448", name:"MedSigLIP-448", fam:"Medical VLM", tag:"tag-vlm", px:"448", pwf1:0.4095, f3:0.5482, pooled:0.4285, auroc:0.7281, c5fn:626, c5sens:77.5, papf1:0.452, mggf1:0.396, papmgg:0.795, brier:0.408, c2:0.784, c3:0.107, c4:0.047, c5:0.701, c2to5:326, c5to2:476, pap2mgg:0.3629, mgg2pap:0.3227, binA:0.9358, binA_ci:[0.9208,0.9505], binB:0.8914, binB_ci:[0.8675,0.9134] },
+  { rank:4, id:"dinov2-large", name:"DINOv2-large", fam:"General Vision", tag:"tag-gen", px:"224", pwf1:0.4022, f3:0.5333, pooled:0.4091, auroc:0.6997, c5fn:1041, c5sens:62.5, papf1:0.413, mggf1:0.408, papmgg:0.744, brier:0.541, c2:0.740, c3:0.212, c4:0.058, c5:0.599, c2to5:421, c5to2:508, pap2mgg:0.3489, mgg2pap:0.4054, binA:0.9069, binA_ci:[0.8878,0.9254], binB:0.8639, binB_ci:[0.8359,0.8883] },
+  { rank:5, id:"embeddinggemma-biomed", name:"EmbGemma-Biomed", fam:"Multimodal Biomed", tag:"tag-vlm", px:"native", pwf1:0.3885, f3:0.5286, pooled:0.4021, auroc:0.6924, c5fn:982, c5sens:64.7, papf1:0.422, mggf1:0.377, papmgg:0.744, brier:0.514, c2:0.712, c3:0.151, c4:0.076, c5:0.614, c2to5:431, c5to2:429, pap2mgg:0.3555, mgg2pap:0.3116, binA:0.8999, binA_ci:[0.8797,0.9194], binB:0.8662, binB_ci:[0.8400,0.8902] },
+  { rank:6, id:"phikon-v2", name:"Phikon-v2", fam:"Histology FM", tag:"tag-histo", px:"224", pwf1:0.3826, f3:0.5205, pooled:0.3989, auroc:0.6842, c5fn:1071, c5sens:61.5, papf1:0.381, mggf1:0.402, papmgg:0.756, brier:0.603, c2:0.721, c3:0.129, c4:0.084, c5:0.596, c2to5:458, c5to2:619, pap2mgg:0.3384, mgg2pap:0.3056, binA:0.8870, binA_ci:[0.8642,0.9091], binB:0.8531, binB_ci:[0.8244,0.8784] },
+  { rank:7, id:"crown", name:"CROWN", fam:"Cytology FM", tag:"tag-cyto", px:"224", pwf1:0.3814, f3:0.5133, pooled:0.3922, auroc:0.6838, c5fn:1057, c5sens:62.0, papf1:0.394, mggf1:0.377, papmgg:0.615, brier:0.552, c2:0.676, c3:0.194, c4:0.070, c5:0.586, c2to5:500, c5to2:460, pap2mgg:0.2974, mgg2pap:0.3492, binA:0.8849, binA_ci:[0.8613,0.9079], binB:0.8471, binB_ci:[0.8183,0.8734] },
+  { rank:8, id:"cytofm", name:"CytoFM", fam:"Cytology FM", tag:"tag-cyto", px:"224", pwf1:0.3577, f3:0.4890, pooled:0.3595, auroc:0.6267, c5fn:1128, c5sens:59.4, papf1:0.344, mggf1:0.378, papmgg:0.615, brier:0.579, c2:0.710, c3:0.113, c4:0.048, c5:0.560, c2to5:645, c5to2:806, pap2mgg:0.2929, mgg2pap:0.3015, binA:0.8234, binA_ci:[0.7925,0.8526], binB:0.7858, binB_ci:[0.7534,0.8150] }
+];
+
+const labels = models.map(m => m.name);
+
+// Shared Chart.js styling
+Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+Chart.defaults.color = '#334155';
+
+// 1A. Primary Leaderboard Chart (Interactive)
+const ctxPrimary = document.getElementById('chartPrimary').getContext('2d');
+const primaryDatasets = {
+  all: [
+    { label: 'PW-F1 (C2–C5)', data: models.map(m => m.pwf1), backgroundColor: '#0f766e', borderRadius: 4 },
+    { label: '3-Class F1 (C2/C3+4/C5)', data: models.map(m => m.f3), backgroundColor: '#3b82f6', borderRadius: 4 },
+    { label: 'Macro AUROC', data: models.map(m => m.auroc), backgroundColor: '#94a3b8', borderRadius: 4 }
+  ],
+  pwf1: [{ label: 'Primary PW-F1 (C2–C5)', data: models.map(m => m.pwf1), backgroundColor: models.map(m => m.fam === 'Cytology FM' ? '#be123c' : '#0f766e'), borderRadius: 5 }],
+  auroc: [{ label: 'Macro AUROC (C2–C5)', data: models.map(m => m.auroc), backgroundColor: '#1d4ed8', borderRadius: 5 }],
+  stain: [{ label: 'Paired PAP↔MGG Consistency (n=78)', data: models.map(m => m.papmgg), backgroundColor: models.map(m => m.fam === 'Cytology FM' ? '#be123c' : '#0d9488'), borderRadius: 5 }]
+};
+const chartPrimary = new Chart(ctxPrimary, {
+  type: 'bar',
+  data: { labels, datasets: primaryDatasets.all },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    scales: {
+      y: { beginAtZero: false, min: 0.25, max: 0.85, grid: { color: '#e2e8f0' } },
+      x: { grid: { display: false } }
+    },
+    plugins: {
+      legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11.5 } } },
+      tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y.toFixed(4)}` } }
+    }
+  }
+});
+document.querySelectorAll('#fig1-controls .pill-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#fig1-controls .pill-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const mode = btn.dataset.mode;
+    chartPrimary.data.datasets = primaryDatasets[mode];
+    chartPrimary.options.scales.y.min = mode === 'pwf1' ? 0.30 : (mode === 'stain' ? 0.50 : (mode === 'auroc' ? 0.55 : 0.25));
+    chartPrimary.options.scales.y.max = mode === 'pwf1' ? 0.48 : (mode === 'stain' ? 0.85 : (mode === 'auroc' ? 0.80 : 0.85));
+    chartPrimary.update();
+  });
+});
+
+// 1B. Descriptive Task Spectrum (UNI2-h)
+new Chart(document.getElementById('chartSpectrum'), {
+  type: 'bar',
+  data: {
+    labels: ['4-Class\n(C2–C5 Primary)', '3-Class\n(C2/C3+4/C5)', 'Binary Risk\n(C23 vs C45)', 'Binary Extreme\n(C2 vs C5)'],
+    datasets: [{
+      label: 'UNI2-h PW-F1',
+      data: [0.4378, 0.5932, 0.8064, 0.8369],
+      backgroundColor: ['#b45309', '#3b82f6', '#0d9488', '#0f766e'],
+      borderRadius: 6
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    scales: { y: { min: 0, max: 1.0, grid: { color: '#e2e8f0' } }, x: { grid: { display: false } } },
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: c => `PW-F1: ${c.parsed.y.toFixed(4)}` } }
+    }
+  }
+});
+
+// Leaderboard Table (sortable)
+let sortState = { col: 'rank', dir: 1 };
+function renderTable() {
+  const tbody = document.querySelector('#leaderboardTable tbody');
+  const sorted = [...models].sort((a, b) => {
+    const va = a[sortState.col], vb = b[sortState.col];
+    return typeof va === 'string' ? va.localeCompare(vb) * sortState.dir : (va - vb) * sortState.dir;
+  });
+  tbody.innerHTML = sorted.map(m => `
+    <tr>
+      <td><strong>#${m.rank}</strong></td>
+      <td><strong>${m.name}</strong><span class="model-tag ${m.tag}">${m.fam}</span></td>
+      <td class="num">${m.px}</td>
+      <td class="num"><strong>${m.pwf1.toFixed(4)}</strong></td>
+      <td class="num">${m.f3.toFixed(4)}</td>
+      <td class="num">${m.auroc.toFixed(4)}</td>
+      <td class="num" style="color:${m.c5fn === 626 ? '#0f766e;font-weight:700' : (m.c5fn > 1000 ? '#be123c' : '#334155')}">${m.c5fn.toLocaleString()}</td>
+      <td class="num">${m.c5sens.toFixed(1)}%</td>
+      <td class="num" style="color:${m.papmgg >= 0.79 ? '#0f766e;font-weight:700' : (m.papmgg < 0.65 ? '#be123c' : '#334155')}">${(m.papmgg * 100).toFixed(1)}%</td>
+      <td class="num">${m.brier.toFixed(3)}</td>
+    </tr>
+  `).join('');
+}
+document.querySelectorAll('#leaderboardTable th[data-col]').forEach(th => {
+  th.addEventListener('click', () => {
+    const col = th.dataset.col;
+    if (sortState.col === col) sortState.dir *= -1;
+    else { sortState.col = col; sortState.dir = col === 'rank' || col === 'c5fn' || col === 'brier' ? 1 : -1; }
+    renderTable();
+  });
+});
+renderTable();
+
+// 2A. Per-Class Collapse (C2, C3, C4, C5)
+new Chart(document.getElementById('chartPerClass'), {
+  type: 'bar',
+  data: {
+    labels,
+    datasets: [
+      { label: 'C2 Benign', data: models.map(m => m.c2), backgroundColor: '#0f766e', borderRadius: 3 },
+      { label: 'C3 Atypical', data: models.map(m => m.c3), backgroundColor: '#f59e0b', borderRadius: 3 },
+      { label: 'C4 Suspicious', data: models.map(m => m.c4), backgroundColor: '#e11d48', borderRadius: 3 },
+      { label: 'C5 Malignant', data: models.map(m => m.c5), backgroundColor: '#1d4ed8', borderRadius: 3 }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    scales: { y: { min: 0, max: 0.9, grid: { color: '#e2e8f0' } }, x: { grid: { display: false } } },
+    plugins: {
+      legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11.5 } } },
+      tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y.toFixed(3)}` } }
+    }
+  }
+});
+
+// 2B. Extreme Misclassifications (C2->C5 FP vs C5->C2 Miss)
+new Chart(document.getElementById('chartExtremes'), {
+  type: 'bar',
+  data: {
+    labels,
+    datasets: [
+      { label: 'C2 → C5 False Positive', data: models.map(m => m.c2to5), backgroundColor: '#f59e0b', borderRadius: 3 },
+      { label: 'C5 → C2 Missed Malignant', data: models.map(m => m.c5to2), backgroundColor: '#be123c', borderRadius: 3 }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    scales: { y: { beginAtZero: true, grid: { color: '#e2e8f0' } }, x: { grid: { display: false } } },
+    plugins: {
+      legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11.5 } } },
+      tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y} patches` } }
+    }
+  }
+});
+
+// 3. Binary Probes with 95% CI Error Bars (custom Chart.js plugin)
+const errorBarPlugin = {
+  id: 'errorBarPlugin',
+  afterDatasetsDraw(chart) {
+    const { ctx, scales: { x, y } } = chart;
+    const ds = chart.data.datasets[0];
+    if (!ds.cis) return;
+    ctx.save();
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.6;
+    ds.cis.forEach((ci, i) => {
+      const yPos = y.getPixelForValue(i);
+      const xLo = x.getPixelForValue(ci[0]);
+      const xHi = x.getPixelForValue(ci[1]);
+      ctx.beginPath();
+      ctx.moveTo(xLo, yPos);
+      ctx.lineTo(xHi, yPos);
+      ctx.moveTo(xLo, yPos - 4);
+      ctx.lineTo(xLo, yPos + 4);
+      ctx.moveTo(xHi, yPos - 4);
+      ctx.lineTo(xHi, yPos + 4);
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+};
+
+new Chart(document.getElementById('chartBinA'), {
+  type: 'bar',
+  data: {
+    labels,
+    datasets: [{
+      label: 'C2 vs C5 AUROC',
+      data: models.map(m => m.binA),
+      cis: models.map(m => m.binA_ci),
+      backgroundColor: models.map(m => m.fam === 'Cytology FM' ? '#e11d48' : (m.id === 'uni2-h' || m.id === 'virchow2' ? '#0f766e' : '#3b82f6')),
+      borderRadius: 4,
+      barThickness: 18
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    scales: { x: { min: 0.75, max: 1.0, grid: { color: '#e2e8f0' } }, y: { grid: { display: false } } },
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: c => `AUROC: ${c.parsed.x.toFixed(4)} [${models[c.dataIndex].binA_ci[0].toFixed(4)}, ${models[c.dataIndex].binA_ci[1].toFixed(4)}]` } }
+    }
+  },
+  plugins: [errorBarPlugin]
+});
+
+const modelsB = [...models].sort((a, b) => b.binB - a.binB);
+new Chart(document.getElementById('chartBinB'), {
+  type: 'bar',
+  data: {
+    labels: modelsB.map(m => m.name),
+    datasets: [{
+      label: 'C2+C3 vs C4+C5 AUROC',
+      data: modelsB.map(m => m.binB),
+      cis: modelsB.map(m => m.binB_ci),
+      backgroundColor: modelsB.map(m => m.fam === 'Cytology FM' ? '#e11d48' : (m.id === 'uni2-h' || m.id === 'virchow2' ? '#0f766e' : '#3b82f6')),
+      borderRadius: 4,
+      barThickness: 18
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true,
+    maintainAspectRatio: false,
+    scales: { x: { min: 0.70, max: 0.98, grid: { color: '#e2e8f0' } }, y: { grid: { display: false } } },
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: c => `AUROC: ${c.parsed.x.toFixed(4)} [${modelsB[c.dataIndex].binB_ci[0].toFixed(4)}, ${modelsB[c.dataIndex].binB_ci[1].toFixed(4)}]` } }
+    }
+  },
+  plugins: [errorBarPlugin]
+});
+
+// 4. LOCO Heatmap (exact values from true_binary_loco_c23_vs_c45.json)
+const locoRows = [
+  { name:"UNI2-h", mean:0.9058, vals:[0.8446, 0.9255, 0.8842, 0.9330, 0.9366, 0.9107] },
+  { name:"MedSigLIP-448", mean:0.8719, vals:[0.8579, 0.8369, 0.8516, 0.8890, 0.8975, 0.8987] },
+  { name:"DINOv2-large", mean:0.8638, vals:[0.7948, 0.8437, 0.8239, 0.8595, 0.8887, 0.9722] },
+  { name:"Virchow2", mean:0.8615, vals:[0.8124, 0.8719, 0.8779, 0.9195, 0.9322, 0.7549] },
+  { name:"Phikon-v2", mean:0.8314, vals:[0.7929, 0.7653, 0.7887, 0.8615, 0.8856, 0.8943] },
+  { name:"EmbGemma-Biomed", mean:0.8263, vals:[0.8119, 0.8401, 0.8354, 0.9028, 0.8822, 0.6857] },
+  { name:"CROWN", mean:0.7863, vals:[0.7970, 0.7680, 0.8226, 0.8357, 0.8521, 0.6427] },
+  { name:"CytoFM", mean:0.7498, vals:[0.7615, 0.6970, 0.6703, 0.8049, 0.8307, 0.7347] }
+];
+function locoColor(v) {
+  if (v >= 0.92) return 'background:#0f766e;color:#ffffff;';
+  if (v >= 0.88) return 'background:#14b8a6;color:#042f2e;';
+  if (v >= 0.84) return 'background:#99f6e4;color:#134e4a;';
+  if (v >= 0.80) return 'background:#fef3c7;color:#78350f;';
+  if (v >= 0.74) return 'background:#fed7aa;color:#7c2d12;';
+  return 'background:#fecdd3;color:#881337;';
+}
+document.querySelector('#locoHeatmap tbody').innerHTML = locoRows.map(r => `
+  <tr>
+    <td><strong>${r.name}</strong></td>
+    <td class="hm-cell" style="${locoColor(r.mean)}">${r.mean.toFixed(4)}</td>
+    ${r.vals.map(v => `<td class="hm-cell" style="${locoColor(v)}">${v.toFixed(3)}</td>`).join('')}
+  </tr>
+`).join('');
+
+// 4B. Stain Transfer Chart
+new Chart(document.getElementById('chartStain'), {
+  type: 'bar',
+  data: {
+    labels,
+    datasets: [
+      { label: 'PAP → MGG (PW-F1)', data: models.map(m => m.pap2mgg), backgroundColor: '#0f766e', borderRadius: 4 },
+      { label: 'MGG → PAP (PW-F1)', data: models.map(m => m.mgg2pap), backgroundColor: '#6366f1', borderRadius: 4 }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    scales: { y: { min: 0.20, max: 0.45, grid: { color: '#e2e8f0' } }, x: { grid: { display: false } } },
+    plugins: {
+      legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11.5 } } },
+      tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y.toFixed(4)}` } }
+    }
+  }
+});
+
+// 5A. Selective Referral Risk-Coverage Curve (exact from selective_referral_calibration_analysis.json)
+new Chart(document.getElementById('chartReferral'), {
+  type: 'line',
+  data: {
+    datasets: [
+      {
+        label: 'UNI2-h',
+        data: [{x:0,y:15.95},{x:24.9,y:9.97},{x:40.3,y:8.2},{x:50.0,y:6.59},{x:60.8,y:5.44},{x:75.2,y:3.59}],
+        borderColor: '#0f766e', backgroundColor: '#0f766e', tension: 0.25, pointRadius: 4.5, borderWidth: 2.5
+      },
+      {
+        label: 'MedSigLIP-448',
+        data: [{x:0,y:17.34},{x:16.4,y:13.09},{x:27.0,y:10.83},{x:33.7,y:9.67},{x:42.1,y:8.06},{x:54.0,y:6.95}],
+        borderColor: '#3b82f6', backgroundColor: '#3b82f6', tension: 0.25, pointRadius: 4.5, borderWidth: 2.5
+      },
+      {
+        label: 'Virchow2',
+        data: [{x:0,y:18.35},{x:13.4,y:15.47},{x:21.5,y:14.09},{x:26.2,y:13.4},{x:31.9,y:12.88},{x:40.4,y:12.08}],
+        borderColor: '#be123c', backgroundColor: '#be123c', tension: 0.25, pointRadius: 4.5, borderWidth: 2.5
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    scales: {
+      x: { type: 'linear', title: { display: true, text: 'Patches Referred to Pathologist (%)' }, min: 0, max: 80, grid: { color: '#e2e8f0' } },
+      y: { title: { display: true, text: 'Auto-Low False Omission (%)' }, min: 0, max: 20, grid: { color: '#e2e8f0' } }
+    },
+    plugins: {
+      legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11.5 } } },
+      tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y.toFixed(2)}% FN @ ${c.parsed.x.toFixed(1)}% referred` } }
+    }
+  }
+});
+
+// 5B. Matched 17.8% Referral Budget
+new Chart(document.getElementById('chartMatched'), {
+  type: 'bar',
+  data: {
+    labels: ['ENSEMBLE Avg\n(U + M)', 'DUAL Disagree\n(U ≠ M)', 'SINGLE\nUNI2-h', 'SINGLE\nMedSigLIP', 'SINGLE\nVirchow2', 'SINGLE\nCROWN'],
+    datasets: [{
+      label: 'Residual C5 Misses in Auto-Low',
+      data: [233, 233, 286, 321, 391, 532],
+      backgroundColor: ['#0f766e', '#0d9488', '#3b82f6', '#60a5fa', '#f59e0b', '#be123c'],
+      borderRadius: 5
+    }]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    scales: { y: { beginAtZero: true, max: 600, grid: { color: '#e2e8f0' } }, x: { grid: { display: false } } },
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: c => `${c.parsed.y} C5 misses left in auto-low bin` } }
+    }
+  }
+});
+
+// 6A. Decision Curve Analysis (exact from advanced_clinical_eval.json)
+const dcaPts = [0.05, 0.10, 0.15, 0.20, 0.30, 0.40, 0.50];
+new Chart(document.getElementById('chartDCA'), {
+  type: 'line',
+  data: {
+    labels: dcaPts.map(p => p.toFixed(2)),
+    datasets: [
+      { label: 'UNI2-h', data: [0.4046, 0.3818, 0.3629, 0.3443, 0.3178, 0.2883, 0.2593], borderColor: '#0f766e', backgroundColor: '#0f766e', tension: 0.2, borderWidth: 2.5, pointRadius: 3.5 },
+      { label: 'MedSigLIP-448', data: [0.3958, 0.3768, 0.3580, 0.3422, 0.3117, 0.2806, 0.2519], borderColor: '#3b82f6', backgroundColor: '#3b82f6', tension: 0.2, borderWidth: 2, pointRadius: 3 },
+      { label: 'Virchow2', data: [0.3740, 0.3552, 0.3402, 0.3255, 0.2985, 0.2735, 0.2422], borderColor: '#f59e0b', backgroundColor: '#f59e0b', tension: 0.2, borderWidth: 2, pointRadius: 3 },
+      { label: 'CROWN', data: [0.3979, 0.3652, 0.3359, 0.3078, 0.2636, 0.2205, 0.1745], borderColor: '#be123c', backgroundColor: '#be123c', tension: 0.2, borderWidth: 2, pointRadius: 3 },
+      { label: 'Treat All', data: [0.4020, 0.3688, 0.3317, 0.2899, 0.1884, 0.0532, -0.1362], borderColor: '#64748b', borderDash: [6, 4], tension: 0.1, borderWidth: 1.8, pointRadius: 0 }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    scales: {
+      x: { title: { display: true, text: 'Threshold Probability (pₜ)' }, grid: { color: '#e2e8f0' } },
+      y: { title: { display: true, text: 'Net Benefit' }, min: -0.15, max: 0.45, grid: { color: '#e2e8f0' } }
+    },
+    plugins: {
+      legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } },
+      tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y.toFixed(4)}` } }
+    }
+  }
+});
+
+// 6B. Specificity at Fixed 95% Sensitivity (exact from patient_slide_sens_matched_and_cis.json)
+new Chart(document.getElementById('chartSensMatched'), {
+  type: 'bar',
+  data: {
+    labels: ['UNI2-h', 'MedSigLIP-448', 'Virchow2', 'CROWN'],
+    datasets: [
+      { label: 'Slide Mean Pooling', data: [71.2, 70.0, 54.7, 32.2], backgroundColor: '#0f766e', borderRadius: 4 },
+      { label: 'Slide Top-3 Mean', data: [70.0, 53.2, 62.6, 37.5], backgroundColor: '#94a3b8', borderRadius: 4 },
+      { label: 'Patient Mean Pooling', data: [62.4, 77.8, 52.4, 29.6], backgroundColor: '#1d4ed8', borderRadius: 4 }
+    ]
+  },
+  options: {
+    responsive: true,
+    maintainAspectRatio: false,
+    scales: { y: { min: 0, max: 90, title: { display: true, text: 'Specificity at 95% Sens (%)' }, grid: { color: '#e2e8f0' } }, x: { grid: { display: false } } },
+    plugins: {
+      legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } },
+      tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y.toFixed(1)}%` } }
+    }
+  }
+});
+</script>
+</body>
+</html>
